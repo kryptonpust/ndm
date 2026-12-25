@@ -9,7 +9,7 @@ name = "ndm"
 productName = "NDM"
 # Reverse-DNS app id. PLACEHOLDER: needs a domain the project controls (Flathub checks it).
 identifier = "dev.ndm.NDM"
-version = "0.0.1" # build.sh checks this equals the workspace version
+version = "0.0.2" # build.sh checks this equals the workspace version
 description = "Download manager for large files, with verified publishers"
 longDescription = "NDM splits downloads into parts, resumes them after interruptions, downloads BitTorrent and magnet links, and checks the finished file, against the publisher's signed list when there is one. Includes the `ndm` command line and the background daemon."
 authors = ["The NDM authors"]

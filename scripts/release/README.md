@@ -31,7 +31,7 @@ Design and the pre-release checklist: [`docs/updater.md`](../../docs/updater.md)
 seeds (mode 0600) and prints the public half as the Rust constant for `UPDATE_KEYS` in
 `crates/ndm-update/src/lib.rs`. This key signs only the update feed; it is not the publisher root key.
 Never commit it, never put it on a CI runner or the build host. `feed.sh` takes its path as an argument.
-Until `UPDATE_KEYS` is filled in, a build has updates switched off and never contacts the feed server.
+With `UPDATE_KEYS` empty, a build has updates switched off and never contacts the feed server.
 
 ## Windows and macOS (not buildable on Linux)
 

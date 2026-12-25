@@ -47,10 +47,11 @@ decision is ours: **the feed and every artifact it names are signed with Ed25519
 Signed bytes: `"NDM-UPDATE-FEED-V1" 0x00 ‖ canonical(body)` (RFC 8785 subset, integers only, duplicate keys rejected: the same
 canonicaliser as publisher manifests). The tag makes a signature over a manifest or key list useless as a feed.
 
-The **update key** is separate from the publisher root key. `ndm_update::UPDATE_KEYS` is **empty** in this tree: with no
+The **update key** is separate from the publisher root key. The public half is in `ndm_update::UPDATE_KEYS`. With no
 key the updater refuses to be built (`UpdateError::NotConfigured`) and no request is ever made; the desktop shows
-"Updates aren't set up in this build of NDM." (test: `without_an_update_key_nothing_is_ever_requested`, and the CLI
-test `update_commands_fail_closed…`). `DEFAULT_FEED_BASE` is a placeholder on the reserved `.invalid` TLD.
+"Updates aren't set up in this build of NDM." (test: `without_an_update_key_nothing_is_ever_requested`). `DEFAULT_FEED_BASE` is `https://kryptonpust.github.io/ndm/updates`: the feed is
+`website/updates/<channel>.json`, published with the website; the files it names are on GitHub Releases, which
+redirects a download to another https host.
 
 ### What a check enforces (all in `ndm-update`, all tested)
 
@@ -100,7 +101,7 @@ recovers by itself. Tests: `crates/ndm-cli/tests/upgrade.rs` (fake old daemon + 
    `UPDATE_KEYS` (`crates/ndm-update/src/lib.rs`); store the file offline, with a second copy elsewhere. A lost key means no
    more updates for installed copies (they would have to reinstall); a leaked key means anyone can ship an update, so plan
    rotation: the constant is a list, so a new release can carry both keys.
-2. **Feed domain and TLS**: a domain and static hosting for `<feed base>/stable.json`, `beta.json` and the files; set `DEFAULT_FEED_BASE`.
+2. **Feed**: upload the files to a GitHub release first (`--base-url https://github.com/kryptonpust/ndm/releases/download/v<version>`), then commit `dist/stable.json` as `website/updates/stable.json`. Copies already installed ask only this address, so moving it needs a release first.
    Feeds expire after `--valid-days` (default 400, the maximum clients accept): every release re-signs the feed, so this only needs action if a year passes with no release. An expired feed only means no update is offered (the app says "The update information is out of date"); the installed app keeps working.
 3. **App id and domain**: `dev.ndm.NDM` (`Packager.toml`, metainfo, Flatpak manifest) is a placeholder; Flathub requires an id that matches a
    domain the project controls. Also the homepage URL in the metainfo.

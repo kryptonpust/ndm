@@ -36,7 +36,7 @@ claude mcp add ndm -- ndm mcp
 ndm agent set --folder ~/models --max-size 50G --device server    # optional limits, and a device it may use
 ```
 
-With the AppImage there is no `ndm` command; use `claude mcp add ndm -- /path/to/NDM-0.0.1-x86_64.AppImage --cli mcp`.
+With the AppImage there is no `ndm` command; use `claude mcp add ndm -- /path/to/NDM-0.0.2-x86_64.AppImage --cli mcp`.
 
 Then ask: *"Get Llama 3.1 8B onto my server."* The download goes on after the conversation ends. An agent sees only downloads it asked for, and cannot delete or replace files through NDM. It may use none of your other devices until you allow it. More: [docs/agents.md](docs/agents.md).
 
@@ -61,11 +61,11 @@ Then ask: *"Get Llama 3.1 8B onto my server."* The download goes on after the co
 | | |
 |---|---|
 | **Linux** | AppImage or `.deb` (64-bit PC) from [Releases](https://github.com/kryptonpust/ndm/releases) |
-| **Android 10 and later** | Not in a store yet. [Build it](apps/android/README.md) |
+| **Android 10 and later** | [Download the APK](https://github.com/kryptonpust/ndm/releases/download/v0.0.2/ndm-0.0.2-android.apk), or [build it](apps/android/README.md). It doesn't update itself. Not in Google Play yet |
 | **Browser extension** | Not in a store yet. [Load it by hand](apps/browser-ext/README.md) |
 | **Windows, macOS** | Not packaged or tested yet |
 
-NDM is young (0.0.1): expect rough edges, and please [report them](https://github.com/kryptonpust/ndm/issues), security problems [privately](SECURITY.md).
+NDM is young (0.0.2): expect rough edges, and please [report them](https://github.com/kryptonpust/ndm/issues), security problems [privately](SECURITY.md).
 
 ## What it knows about you
 

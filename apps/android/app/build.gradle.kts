@@ -43,8 +43,8 @@ android {
         // MediaStore.Downloads, which needs no storage permission, came with Android 10.
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.0.1"
+        versionCode = 2
+        versionName = "0.0.2"
         // JNA comes with every ABI there ever was.
         ndk { abiFilters += wantedAbis.get().split(',').map { it.trim() } }
         if (ads) {

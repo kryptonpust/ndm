@@ -342,7 +342,7 @@ async fn without_an_update_key_nothing_is_ever_requested() {
     let port = listener.local_addr().expect("addr").port();
     let dir = tempfile::tempdir().expect("tmp");
     let cfg = Config {
-        keys: builtin_keys().expect("builtin"),
+        keys: Vec::new(),
         feed_base: Url::parse(&format!("http://127.0.0.1:{port}/ndm")).expect("url"),
         current: Version::new(0, 1, 0),
         work_dir: dir.path().join("work"),
@@ -351,7 +351,6 @@ async fn without_an_update_key_nothing_is_ever_requested() {
         os: "linux".into(),
         arch: "x86_64".into(),
     };
-    assert!(cfg.keys.is_empty(), "this tree ships no update key");
     let err = Updater::new(cfg).expect_err("fails closed");
     assert_eq!(err.kind(), ErrorKind::NotConfigured);
     tokio::time::sleep(Duration::from_millis(100)).await;
@@ -359,12 +358,39 @@ async fn without_an_update_key_nothing_is_ever_requested() {
         listener.accept().is_err(),
         "no connection may have been made"
     );
-    // The production config of this tree is the same: off.
+    // This tree has a key, so its own config is on.
     let prod = Config::production(dir.path(), dir.path()).expect("config");
-    assert!(matches!(
-        Updater::new(prod).expect_err("off").kind(),
-        ErrorKind::NotConfigured
-    ));
+    assert!(Updater::new(prod).is_ok());
+}
+
+/// GitHub Releases answers a download with a redirect to another host.
+#[tokio::test]
+async fn a_download_follows_a_redirect_and_is_still_checked() {
+    let rig = Rig::start("0.1.0", "0.2.0", NEW_APP).await;
+    let to = format!("http://127.0.0.1:{}/ndm/NDM.AppImage", rig.port);
+    let app = Router::new().fallback(get(move || async move {
+        axum::response::Redirect::temporary(&to)
+    }));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind");
+    let port = listener.local_addr().expect("addr").port();
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    let mut body = feed(rig.port, "0.2.0", NEW_APP);
+    body.artifacts[0].url = format!("http://127.0.0.1:{port}/v0.2.0/NDM.AppImage");
+    let up = rig.updater();
+    for (served, good) in [
+        (NEW_APP, true),
+        (b"#!/bin/sh\necho bad\n".as_slice(), false),
+    ] {
+        rig.publish(&body, served);
+        let CheckResult::Available(rel) = up.check_at(NOW).await.expect("check") else {
+            panic!("expected an update");
+        };
+        assert_eq!(up.download(&rel, |_, _| ()).await.is_ok(), good);
+    }
 }
 
 #[test]

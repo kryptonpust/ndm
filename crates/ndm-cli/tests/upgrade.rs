@@ -146,22 +146,24 @@ async fn old_app_meets_a_newer_daemon_and_leaves_it_running() {
 }
 
 #[test]
-fn update_commands_fail_closed_while_the_tree_ships_no_update_key() {
+fn update_commands_say_so_when_the_update_site_cannot_be_reached() {
     let dir = tempfile::tempdir().expect("tmp");
     for sub in ["check", "apply"] {
         let out = Command::new(env!("CARGO_BIN_EXE_ndm"))
             .arg("--home")
             .arg(dir.path())
             .args(["update", sub])
+            // Nothing listens there: the test asks no real site.
+            .env("HTTPS_PROXY", "http://127.0.0.1:1")
+            .env_remove("NO_PROXY")
+            .env_remove("no_proxy")
             .output()
             .expect("run");
         assert!(!out.status.success(), "{sub}");
         let text = String::from_utf8_lossy(&out.stdout);
-        assert!(
-            text.contains("Updates aren't set up in this build"),
-            "{text}"
-        );
+        assert!(text.contains("Couldn't reach the update server"), "{text}");
     }
-    // Nothing was written: no update folder, no settings file.
-    assert_eq!(std::fs::read_dir(dir.path()).expect("dir").count(), 0);
+    // Nothing was downloaded: no update folder.
+    let data = Paths::in_home(dir.path()).db;
+    assert!(!data.parent().expect("data folder").join("updates").exists());
 }
