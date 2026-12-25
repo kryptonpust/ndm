@@ -40,6 +40,7 @@ pub(crate) fn mark(files: &[&Path]) {
 }
 
 #[cfg(all(test, any(windows, target_os = "macos")))]
+#[allow(clippy::unwrap_used)]
 mod tests {
     #[test]
     fn a_marked_file_keeps_its_content_and_its_mark_when_it_moves() {

@@ -87,7 +87,9 @@ Check 'an update puts it in place and starts it' { Wait-For { (Window) -ne [IntP
 Shot '07-updated' 4
 Get-Process ndm-desktop -ErrorAction SilentlyContinue | Stop-Process; & $ndm daemon stop *> $null; Start-Sleep 2
 
-Start-Process (Join-Path $dir 'uninstall.exe') -ArgumentList '/S' -Wait; Start-Sleep 5
-Check 'it uninstalls' { -not (Test-Path $exe) -and -not (Test-Path $ndm) }
+Start-Process (Join-Path $dir 'uninstall.exe') -ArgumentList '/S' -Wait
+# (The uninstaller goes on from a copy of itself.)
+Check 'it uninstalls' { Wait-For { -not (Test-Path $exe) -and -not (Test-Path $ndm) } }
+Check 'its shortcuts are gone' { Wait-For { -not (Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu", ([Environment]::GetFolderPath('Desktop')) -Recurse -Filter 'NDM*.lnk') } }
 Say "finished, failed: $script:failed"
 exit $script:failed
