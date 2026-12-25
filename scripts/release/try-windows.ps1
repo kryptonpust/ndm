@@ -1,7 +1,10 @@
 # Installs NDM on a Windows that nobody uses, uses it the way a person does, and takes pictures.
 # It has to run on the desktop (not over ssh alone): it opens windows and presses keys.
 # Usage: try-windows.ps1 -Setup NDM-setup.exe -Out FOLDER
-param([Parameter(Mandatory)][string]$Setup, [Parameter(Mandatory)][string]$Out)
+param([Parameter(Mandatory)][string]$Setup, [Parameter(Mandatory)][string]$Out,
+  # crates/ndm-update/examples/whole_update.rs and the folder it publishes in; without them the
+  # installer is started as the updater starts it.
+  [string]$Updater, [string]$Place)
 $ErrorActionPreference = 'Continue'
 New-Item -ItemType Directory -Force $Out | Out-Null
 $log = Join-Path $Out 'result.txt'; Set-Content $log ''
@@ -43,7 +46,7 @@ Check 'it is in the Start menu' { Get-ChildItem "$env:APPDATA\Microsoft\Windows\
 Check 'it answers' { (& $ndm --version) -match '^ndm \d' }
 
 Start-Process $exe
-Check 'it starts with a window' { Wait-For { (Window) -ne [IntPtr]::Zero } }
+Check 'it starts with a window' { Wait-For { (Window) -ne [IntPtr]::Zero } 60 }
 Shot '01-started' 6
 Check 'no black console window' { -not (Get-Process ndm, conhost -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 -and $_.Id -ne $PID -and $_.ProcessName -eq 'ndm' }) }
 
@@ -61,7 +64,7 @@ Check 'and leaves NDM in the tray' { (App).Id -eq $before }
 Shot '03-closed'
 Start-Process $exe
 Check 'starting it again shows the window' { Wait-For { (Window) -ne [IntPtr]::Zero } }
-Check 'there is only one, the same' { @(Get-Process ndm-desktop).Count -eq 1 -and (App).Id -eq $before }
+Check 'there is only one, the same' { (Wait-For { @(Get-Process ndm-desktop).Count -eq 1 }) -and (App).Id -eq $before }
 Shot '04-again'
 
 Start-Process $exe -ArgumentList '--', $magnet
@@ -88,15 +91,20 @@ Check 'and taken out again' { -not (Test-Path $key) }
 $size = (Get-Item $ndm).Length
 Get-Process ndm -ErrorAction SilentlyContinue | Stop-Process; Start-Sleep 2
 Add-Content $ndm 'old'
-Start-Process $exe; Start-Sleep 8
-Check 'the background service runs' { Get-Process ndm }
+# (Windows looks for viruses in a new or changed program before it starts: up to 20 seconds.)
+Start-Process $exe
+Check 'the background service runs' { Wait-For { Get-Process ndm -ErrorAction SilentlyContinue } 60 }
+Start-Sleep 3
 $old = (App).Id
-$update = Start-Process $Setup -ArgumentList '/P', '/R' -PassThru
+if ($Updater) {
+  & $Updater $Place $Setup *> (Join-Path $Out 'update.txt')
+  Check 'an update is found, downloaded and verified' { $LASTEXITCODE -eq 0 }
+} else { Start-Process $Setup -ArgumentList '/P', '/R' }
 Check 'an update puts it in place and starts it' { Wait-For { (App) -and (App).Id -ne $old -and (Window) -ne [IntPtr]::Zero } 120 }
-$update.WaitForExit(60000) | Out-Null
+Wait-For { -not (Get-Process ndm-9.9.9*, (Get-Item $Setup).BaseName -ErrorAction SilentlyContinue) } 60 | Out-Null
 Check 'the background service is the new one' { (Get-Item $ndm).Length -eq $size }
+Check 'and answers' { Wait-For { & $ndm status *> $null; $LASTEXITCODE -eq 0 } 60 }
 Shot '07-updated' 4
-Check 'and answers' { & $ndm status *> $null; $LASTEXITCODE -eq 0 }
 
 # With everything still running.
 Start-Process (Join-Path $dir 'uninstall.exe') -ArgumentList '/S' -Wait

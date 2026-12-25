@@ -27,10 +27,15 @@ jobs:
             if ($text -match '(?i)(vcruntime|msvcp)\d+[_\d]*\.dll') { throw "$exe needs $($Matches[0])" }
           }
           Get-FileHash dist/*-setup.exe -Algorithm SHA256 | Format-List
+      - name: A place for updates
+        shell: bash
+        run: |
+          cargo build --locked -p ndm-update --example whole_update
+          scripts/release/update-place.sh "$(cygpath -m "$RUNNER_TEMP")/place"
       - name: Use it
         shell: powershell
         run: |
-          scripts/release/try-windows.ps1 -Setup (Get-Item dist/*-setup.exe).FullName -Out "$env:RUNNER_TEMP\shots"
+          scripts/release/try-windows.ps1 -Setup (Get-Item dist/*-setup.exe).FullName -Out "$env:RUNNER_TEMP\shots" -Updater "$PWD\target\debug\examples\whole_update.exe" -Place "$env:RUNNER_TEMP\place"
           exit $LASTEXITCODE
       - run: Remove-Item -Recurse -Force "$env:RUNNER_TEMP\shots\downloaded" -ErrorAction SilentlyContinue
         if: always()

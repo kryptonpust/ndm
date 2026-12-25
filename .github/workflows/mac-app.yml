@@ -36,8 +36,9 @@ jobs:
           /Applications/NDM.app/Contents/MacOS/ndm --version
       - name: Use the app
         run: |
-          cargo build --locked -p ndm-install --example update
-          scripts/release/try-mac.sh "$RUNNER_TEMP/shots" target/debug/examples/update "$(ls "$PWD"/dist/*.dmg)"
+          cargo build --locked -p ndm-update --example whole_update
+          scripts/release/update-place.sh "$RUNNER_TEMP/place"
+          scripts/release/try-mac.sh "$RUNNER_TEMP/shots" target/debug/examples/whole_update "$RUNNER_TEMP/place" "$(ls "$PWD"/dist/*.dmg)"
       - name: What went wrong
         if: failure()
         run: |

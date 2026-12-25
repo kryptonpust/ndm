@@ -114,6 +114,6 @@ recovers by itself. Tests: `crates/ndm-cli/tests/upgrade.rs` (fake old daemon + 
 
 ## What is not covered
 
-- The Windows and macOS installers and the last step of an update are tried on GitHub's computers (`windows-installer.yml`, `mac-app.yml`), unsigned; a whole update there, from a published feed, has not been tried.
+- The Windows and macOS installers and a whole update (with a throwaway key and a feed on the same computer) are tried on GitHub's computers (`windows-installer.yml`, `mac-app.yml`), unsigned; only the buttons of the app are not pressed there.
 - Delta updates, staged rollouts and a "skip this version" button do not exist.
 - The Updates section of Settings belongs to the Settings screen: the API is `updates::UpdateCmd` / `UpdateMsg` in `ndm-desktop` and `ndm_view::UpdateState::view`.
