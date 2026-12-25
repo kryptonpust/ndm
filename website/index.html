@@ -75,7 +75,7 @@ details p{color:var(--muted);margin-top:10px;max-width:44em}
 footer{margin-top:112px;border-top:1px solid var(--line);padding:28px 0 48px;color:var(--muted);font-size:15px;display:flex;flex-wrap:wrap;gap:8px 24px}
 footer span{margin-right:auto}
 @media(max-width:860px){.phones{grid-template-columns:1fr 1fr}.phones>div{grid-column:1/-1}.phones img{width:100%}}
-@media(max-width:640px){header nav a:not(:last-child){display:none}.hero{padding-top:36px}section{padding-top:80px}.rows>div,.plain,.pair{grid-template-columns:1fr}.plain{padding:26px}.get>div{grid-template-columns:1fr}.pieces{grid-template-columns:repeat(24,1fr)}.shot{border-radius:10px}}
+@media(max-width:640px){header nav a:not(:last-child){display:none}.hero{padding-top:36px}section{padding-top:80px}.rows>div,.plain,.pair{grid-template-columns:1fr}.plain{padding:26px}.get>div{grid-template-columns:1fr;justify-items:start}.get .btn{margin-top:8px}.pieces{grid-template-columns:repeat(24,1fr)}.shot{border-radius:10px}}
 </style>
 </head>
 <body>
@@ -180,6 +180,7 @@ footer span{margin-right:auto}
   <div class="get">
     <div id="linux"><h3>Linux</h3><span class="muted">AppImage for most distributions, or a .deb for Debian and Ubuntu. 64-bit PCs.</span><a class="btn" href="https://github.com/kryptonpust/ndm/releases">Download</a></div>
     <div id="android"><h3>Android</h3><span class="muted">An APK for Android 10 and later. New versions appear here; the app doesn't update itself. Not in Google Play yet.</span><a class="btn" href="https://github.com/kryptonpust/ndm/releases/download/v0.0.2/ndm-0.0.2-android.apk">Download</a></div>
+    <div id="windows-mac"><h3>Windows and Mac</h3><span class="muted">In the works, not ready to download yet.</span></div>
     <div><h3>Browser extension</h3><span class="muted">For Chrome, Edge, Brave and Firefox. Not in a store yet.</span><a href="https://github.com/kryptonpust/ndm/tree/main/apps/browser-ext">Install by hand</a></div>
   </div>
 </section>
@@ -190,7 +191,7 @@ footer span{margin-right:auto}
     <details><summary>Will it make my downloads faster?</summary><p>Often, when a site limits the speed of each connection: NDM uses several. If your own line is already full, nothing can make it faster, but you still get downloads that survive interruptions.</p></details>
     <details><summary>Can I reach my devices when I'm away from home?</summary><p>With a VPN such as Tailscale or WireGuard, yes. Without one, devices find each other only on your home network. NDM has no server of its own that would connect them.</p></details>
     <details><summary>Is it really free?</summary><p>Yes, all of it. There is no paid version.</p></details>
-    <details><summary>What about Windows and Mac?</summary><p>Not yet. Much of NDM is written to run there, but it isn't packaged or tested.</p></details>
+    <details><summary>What about Windows and Mac?</summary><p>Not yet. NDM's automatic tests run on both, but some still fail, and there are no installers. Windows comes first. New versions appear on this page.</p></details>
     <details><summary>Is it finished?</summary><p>No, this is an early version. If something goes wrong, <a href="https://github.com/kryptonpust/ndm/issues">tell us on GitHub</a>. Security problems are better <a href="https://github.com/kryptonpust/ndm/security">reported privately</a>.</p></details>
   </div>
 </section>
