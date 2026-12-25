@@ -1,5 +1,5 @@
-# Builds the Mac app, installs it from its disk image, downloads a file with it and takes
-# pictures of its window. Started by hand. The app is not signed: for testing only.
+# Builds the Mac app, installs it from its disk image, uses it (scripts/release/try-mac.sh) and
+# takes pictures of its window. Started by hand. The app is not signed: for testing only.
 name: mac-app
 on:
   workflow_dispatch:
@@ -17,6 +17,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - run: cargo install cargo-packager --locked --version 0.11.8
       - run: cargo build --profile dist --locked -p ndm-desktop -p ndm-cli
       - run: cargo packager --formats dmg --config Packager.toml
@@ -25,30 +26,16 @@ jobs:
           sw_vers; uname -m
           shasum -a 256 dist/*.dmg
           mkdir "$RUNNER_TEMP/dmg" "$RUNNER_TEMP/shots"
-          # The image shows the licence and asks before it opens.
-          yes | PAGER=cat hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" dist/*.dmg > /dev/null
+          # As NDM's own updater does; it must not ask anything.
+          hdiutil attach -nobrowse -readonly -noverify -mountpoint "$RUNNER_TEMP/dmg" dist/*.dmg < /dev/null
           ls -la "$RUNNER_TEMP/dmg"
           cp -R "$RUNNER_TEMP/dmg/NDM.app" /Applications/
           hdiutil detach "$RUNNER_TEMP/dmg"
           ls -la /Applications/NDM.app/Contents/MacOS
           plutil -p /Applications/NDM.app/Contents/Info.plist
           /Applications/NDM.app/Contents/MacOS/ndm --version
-      - name: Start the app and download a file
-        run: |
-          app=/Applications/NDM.app/Contents/MacOS
-          open /Applications/NDM.app
-          sleep 15
-          pgrep -fl "$app/ndm-desktop" || { echo "the app ended by itself"; exit 1; }
-          screencapture -x "$RUNNER_TEMP/shots/1-started.png"
-          "$app/ndm" get \
-            --sha256 ec618b68c9085301f91bbcc8f0a7092258c24be28337cc6397348c60d1a37a78 \
-            -o "$RUNNER_TEMP/downloaded" \
-            https://github.com/kryptonpust/ndm/releases/download/v0.0.2/NDM-0.0.2-x86_64.AppImage
-          ls -la "$RUNNER_TEMP/downloaded"
-          echo "ec618b68c9085301f91bbcc8f0a7092258c24be28337cc6397348c60d1a37a78  $RUNNER_TEMP/downloaded/NDM-0.0.2-x86_64.AppImage" | shasum -a 256 -c
-          sleep 5
-          screencapture -x "$RUNNER_TEMP/shots/2-downloaded.png"
-          pgrep -fl "$app/ndm-desktop" || { echo "the app ended during the download"; exit 1; }
+      - name: Use the app
+        run: scripts/release/try-mac.sh "$RUNNER_TEMP/shots"
       - name: What went wrong
         if: failure()
         run: |

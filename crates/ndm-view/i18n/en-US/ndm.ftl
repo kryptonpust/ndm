@@ -274,6 +274,12 @@ error-service = The NDM service said no: { $reason }
 error-unreachable = Can't reach the NDM service. Retrying…
 error-version = NDM and its service are different versions. Restart NDM, or run ndm daemon stop and open NDM again.
 
+## The menu bar of macOS
+menu-file = File
+menu-add = Add download…
+menu-close = Close window
+menu-window = Window
+
 ## Tray and notifications
 tray-show = Show NDM
 tray-hide = Hide NDM

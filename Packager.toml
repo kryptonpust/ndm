@@ -15,7 +15,8 @@ longDescription = "NDM splits downloads into parts, resumes them after interrupt
 authors = ["The NDM authors"]
 publisher = "The NDM authors"
 category = "Utility"   # macOS: public.app-category.utilities (Linux categories come from the .desktop file)
-licenseFile = "LICENSE"
+# No `licenseFile`: the disk image would ask to agree each time it opens, which also stops the
+# updater, and the GPL asks nobody to agree to it before using a program.
 copyright = "Copyright (C) 2026 The NDM authors. GPL-3.0-only."
 
 # Both binaries go in every package: the app starts the daemon (`ndm daemon`) from its sibling `ndm`.
@@ -75,3 +76,4 @@ compression = "lzma"
 # (CARGO_PACKAGER_SIGN_PRIVATE_KEY is cargo-packager's own minisign updater key: not used, see docs/updater.md.)
 [macos]
 minimumSystemVersion = "12.0"
+infoPlistPath = "packaging/macos/Info.plist"

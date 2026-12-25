@@ -8,6 +8,10 @@ use ndm_view::{Notice, Strings};
 /// a dark GNOME bubble and on a light one alike.
 const ICON_PNG: &[u8] = include_bytes!("../assets/ndm-notification.png");
 
+/// The app's name for macOS: `identifier` in `Packager.toml`.
+#[cfg(any(target_os = "macos", test))]
+const BUNDLE_ID: &str = "dev.ndm.NDM";
+
 /// Where the icon file is written for the notification server to read (it wants a path).
 fn icon_path() -> Option<String> {
     let dir = directories::ProjectDirs::from("dev", "ndm", "ndm")?
@@ -42,6 +46,12 @@ pub fn show(strings: &Strings, notice: &Notice) {
     };
     // `show()` can block on D-Bus: keep it off the UI thread.
     std::thread::spawn(move || {
+        // Otherwise the library looks for an app named "use_default", and macOS asks the user where
+        // it is. Only the first call counts; it fails when NDM is not installed as an app.
+        #[cfg(target_os = "macos")]
+        if let Err(e) = notify_rust::set_application(BUNDLE_ID) {
+            tracing::debug!("notifications are not shown as NDM's: {e}");
+        }
         let mut n = notify_rust::Notification::new();
         n.appname("NDM").summary(&title).body(&body);
         if let Some(icon) = icon_path() {
@@ -52,4 +62,13 @@ pub fn show(strings: &Strings, notice: &Notice) {
             tracing::debug!("notification not shown: {e}");
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn notifications_come_from_the_packaged_app() {
+        let packager = include_str!("../../../Packager.toml");
+        assert!(packager.contains(&format!("identifier = \"{}\"", super::BUNDLE_ID)));
+    }
 }

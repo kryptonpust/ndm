@@ -21,6 +21,7 @@ mod colors;
 mod heal;
 mod login;
 mod mark;
+mod menus;
 mod notify;
 mod single;
 #[rustfmt::skip]
@@ -315,6 +316,8 @@ fn main() {
             let _ = open_tx.send(single::Forward::Open(targets));
         }
     });
+    // macOS: a click on the Dock icon, also after the window was closed.
+    application.on_reopen(show_window);
     application.run(move |cx: &mut App| {
         // Not before the app runs: on macOS the icon would create the application object itself,
         // of a kind that GPUI cannot use, and the app would end at once.
@@ -327,6 +330,9 @@ fn main() {
         );
         gpui_kit::init(cx);
         app::bind_keys(cx);
+        if cfg!(target_os = "macos") {
+            menus::install(&ndm_view::Strings::en_us(), cx);
+        }
         load_fonts(cx);
         let dark = match args.theme.as_str() {
             "dark" => true,
@@ -368,6 +374,12 @@ fn main() {
         // Second launches and tray clicks.
         cx.spawn(async move |cx| {
             while let Some(f) = show_rx.recv().await {
+                // macOS gives the link that started the app before the window is made.
+                while !cx.update(|cx| cx.has_global::<AppHandle>()) {
+                    cx.background_executor()
+                        .timer(std::time::Duration::from_millis(50))
+                        .await;
+                }
                 cx.update(|cx| {
                     show_window(cx);
                     if let single::Forward::Open(targets) = f
