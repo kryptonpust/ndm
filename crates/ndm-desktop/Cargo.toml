@@ -22,7 +22,7 @@ ndm-view.workspace = true
 ndm-update.workspace = true
 # One facade pins matching gpui, gpui-component and platform crates.
 gpui-kit = "=1.0.0"
-tokio = { workspace = true, features = ["io-util"] }
+tokio = { workspace = true, features = ["io-util", "process"] }
 anyhow.workspace = true
 serde.workspace = true
 serde_json.workspace = true

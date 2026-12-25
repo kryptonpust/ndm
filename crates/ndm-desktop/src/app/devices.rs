@@ -12,6 +12,11 @@ use ndm_view::{
 use super::*;
 use crate::bridge::{DeviceCmd, DeviceMsg};
 
+/// Where the phone app is offered.
+const GET_PHONE: &str = "https://kryptonpust.github.io/ndm/#android";
+/// The same place, short enough to type.
+const GET_SHORT: &str = "kryptonpust.github.io/ndm";
+
 /// Everything about devices, as last heard.
 #[derive(Default)]
 pub(super) struct Devices {
@@ -484,6 +489,32 @@ impl NdmApp {
             .into_any_element()
     }
 
+    /// The phone app, for who has no phone connected.
+    fn get_phone(&self) -> Div {
+        let s = self.p.strings();
+        self.card().p(px(20.)).child(
+            div()
+                .flex()
+                .items_center()
+                .gap(px(20.))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .flex()
+                        .flex_col()
+                        .gap(px(6.))
+                        .child(self.section_title(s.t("devices-get-phone-title")))
+                        .child(
+                            self.help_text(
+                                s.f("devices-get-phone", &[("address", GET_SHORT.into())]),
+                            ),
+                        ),
+                )
+                .children(qr(GET_PHONE, 112.).map(|q| q.flex_none())),
+        )
+    }
+
     /// The card at the foot of the sidebar: this device, the others, or how to connect one.
     pub(super) fn sidebar_devices(&self, cx: &mut Context<Self>) -> Stateful<Div> {
         let c = self.c;
@@ -927,6 +958,9 @@ impl NdmApp {
                         ),
                 );
             }
+        }
+        if !vm.devices.iter().any(|d| d.phone) {
+            col = col.child(self.get_phone());
         }
         let header =
             (vm.paired && vm.can_manage).then(|| add(Look::Primary, cx).into_any_element());

@@ -247,7 +247,13 @@ fun ListScreen(ndm: Ndm, onOpen: (DownloadRow) -> Unit, onAct: (ULong, Action) -
                         if (query.isNotEmpty()) R.drawable.ic_search else R.drawable.ic_inbox,
                         if (empty.first) Modifier.fillParentMaxHeight(0.75f) else Modifier,
                     ) {
-                        if (empty.first) NdmButton(t("action-add"), icon = R.drawable.ic_plus, look = Look.Primary, onClick = onAdd)
+                        if (empty.first) {
+                            NdmButton(t("action-add"), icon = R.drawable.ic_plus, look = Look.Primary, onClick = onAdd)
+                            if (devices?.paired != true) {
+                                Spacer(Modifier.height(Space.x2))
+                                NdmButton(t("empty-all-computer"), icon = R.drawable.ic_monitor) { go(Screen.Devices) }
+                            }
+                        }
                     }
                 }
             }

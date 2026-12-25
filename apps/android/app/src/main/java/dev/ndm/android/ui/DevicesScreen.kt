@@ -1,5 +1,7 @@
 package dev.ndm.android.ui
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -66,6 +68,11 @@ import dev.ndm.core.WhenIdle
 import dev.ndm.core.textWith
 import kotlinx.coroutines.launch
 import dev.ndm.core.Role as DeviceRole
+
+/** Where the computer app is offered, and the same place short enough to type. */
+private const val GET_COMPUTER = "https://kryptonpust.github.io/ndm/#linux"
+private const val AGENTS = "https://kryptonpust.github.io/ndm/#agents"
+private const val GET_SHORT = "kryptonpust.github.io/ndm"
 
 /** What is asked about one device. */
 private sealed interface Ask {
@@ -135,6 +142,8 @@ fun DevicesScreen(ndm: Ndm, onBack: () -> Unit, onSettings: () -> Unit) {
                     }
                 }
             }
+            if (trouble == null && d.devices.none { !it.phone && !it.`this` }) GetComputer()
+            if (trouble == null) Agents()
             Row(Modifier.padding(horizontal = Space.x2), Arrangement.spacedBy(10.dp)) {
                 Glyph(R.drawable.ic_shield, c.inkMuted, 16.dp, Modifier.padding(top = 1.dp))
                 // With the line above, only what it does not say.
@@ -213,6 +222,42 @@ private fun AvailableLine(always: Boolean, onClick: () -> Unit) {
             style = Type.body,
         )
         Glyph(R.drawable.ic_chevron_right, c.inkMuted, 18.dp)
+    }
+}
+
+/** The computer app, for who has no computer connected. */
+@Composable
+private fun GetComputer() {
+    val c = colors
+    val context = LocalContext.current
+    Card {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            DeviceTile(phone = false, online = true)
+            Text(t("devices-get-computer-title"), Modifier.weight(1f).semantics { heading() }, c.ink, style = Type.heading)
+        }
+        Spacer(Modifier.height(Space.x2))
+        Text(textWith("devices-get-computer", mapOf("address" to GET_SHORT)), color = c.inkMuted, style = Type.body)
+        Spacer(Modifier.height(Space.x4))
+        NdmButton(t("devices-get-share"), Modifier.fillMaxWidth(), R.drawable.ic_share_2, Look.Soft) {
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, GET_COMPUTER)
+            context.tryStart(Intent.createChooser(send, null))
+        }
+    }
+}
+
+/** What agents on the computer can do with NDM: nothing on the phone itself starts them. */
+@Composable
+private fun Agents() {
+    val c = colors
+    val context = LocalContext.current
+    Card {
+        Text(t("devices-agents-title"), Modifier.semantics { heading() }, c.ink, style = Type.heading)
+        Spacer(Modifier.height(Space.x2))
+        Text(t("devices-agents"), color = c.inkMuted, style = Type.body)
+        Spacer(Modifier.height(Space.x4))
+        NdmButton(t("devices-agents-how"), Modifier.fillMaxWidth(), R.drawable.ic_external_link) {
+            context.tryStart(Intent(Intent.ACTION_VIEW, Uri.parse(AGENTS)))
+        }
     }
 }
 
