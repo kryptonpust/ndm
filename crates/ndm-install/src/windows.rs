@@ -1,5 +1,5 @@
-//! Windows: run the NSIS installer that `cargo-packager` built. Not run in tests (no
-//! Windows host); `cargo check --target x86_64-pc-windows-gnu -p ndm-install` compiles it.
+//! Windows: run the NSIS installer that `cargo-packager` built. Tried by
+//! `scripts/release/try-windows.ps1` on a real Windows.
 
 use std::path::Path;
 

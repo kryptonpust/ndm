@@ -68,6 +68,52 @@ digestAlgorithm = "sha256"
 [nsis]
 installMode = "currentUser"          # per-user install: the updater needs no administrator rights
 compression = "lzma"
+# The installer itself only closes the window. A program that runs cannot be replaced or deleted on
+# Windows, so the background service has to end too, for an update and before uninstalling.
+preinstallSection = '''
+!macro StopNdm
+  ; The window first: it would start the service again.
+  nsis_tauri_utils::FindProcess "${MAINBINARYNAME}.exe"
+  Pop $R0
+  ${If} $R0 = 0
+    ${IfNot} ${Silent}
+    ${AndIf} $PassiveMode != 1
+      MessageBox MB_OKCANCEL "$(appRunningOkKill)" IDOK +2
+      Abort "$(appRunning)"
+    ${EndIf}
+    nsis_tauri_utils::KillProcess "${MAINBINARYNAME}.exe"
+    Pop $R0
+    Sleep 500
+  ${EndIf}
+  ${If} ${FileExists} "$INSTDIR\ndm.exe"
+    nsExec::Exec /TIMEOUT=20000 '"$INSTDIR\ndm.exe" daemon stop'
+    Pop $R0
+    ; Until the file can be written; what still has it open (a browser's helper) is ended.
+    ${For} $R1 1 20
+      ClearErrors
+      FileOpen $R0 "$INSTDIR\ndm.exe" a
+      ${IfNot} ${Errors}
+        FileClose $R0
+        ${ExitFor}
+      ${EndIf}
+      ${If} $R1 = 6
+        nsis_tauri_utils::KillProcess "ndm.exe"
+        Pop $R0
+      ${EndIf}
+      Sleep 500
+    ${Next}
+    ClearErrors
+  ${EndIf}
+!macroend
+
+Section StopNdm
+  !insertmacro StopNdm
+SectionEnd
+
+Section un.StopNdm
+  !insertmacro StopNdm
+SectionEnd
+'''
 
 # ---- macOS (not built here) ----
 # Developer ID signing: `signingIdentity` (a keychain identity) or APPLE_CERTIFICATE (base64 .p12)

@@ -80,14 +80,22 @@ Check 'the browser helper is set up' { Test-Path (Get-ItemProperty $key).'(defau
 & $ndm native-host uninstall --browser chrome *> $null
 Check 'and taken out again' { -not (Test-Path $key) }
 
-# The way an update does it: over the installed one, with NDM running.
-Start-Process $exe; Start-Sleep 5; & $ndm daemon stop *> $null; Get-Process ndm-desktop | Stop-Process; Start-Sleep 1
+# The way NDM's updater does it, with the window and the background service running. The bytes at
+# the end (they do no harm) show whether the file was replaced.
+$size = (Get-Item $ndm).Length
+Get-Process ndm -ErrorAction SilentlyContinue | Stop-Process; Start-Sleep 2
+Add-Content $ndm 'old'
+Start-Process $exe; Start-Sleep 8
+Check 'the background service runs' { Get-Process ndm }
+$old = (App).Id
 $update = Start-Process $Setup -ArgumentList '/P', '/R' -PassThru
-Check 'an update puts it in place and starts it' { Wait-For { (Window) -ne [IntPtr]::Zero } 120 }
+Check 'an update puts it in place and starts it' { Wait-For { (App) -and (App).Id -ne $old -and (Window) -ne [IntPtr]::Zero } 120 }
 $update.WaitForExit(60000) | Out-Null
+Check 'the background service is the new one' { (Get-Item $ndm).Length -eq $size }
 Shot '07-updated' 4
-Get-Process ndm-desktop -ErrorAction SilentlyContinue | Stop-Process; & $ndm daemon stop *> $null; Start-Sleep 2
+Check 'and answers' { & $ndm status *> $null; $LASTEXITCODE -eq 0 }
 
+# With everything still running.
 Start-Process (Join-Path $dir 'uninstall.exe') -ArgumentList '/S' -Wait
 # (The uninstaller goes on from a copy of itself.)
 Check 'it uninstalls' { Wait-For { -not (Test-Path $exe) -and -not (Test-Path $ndm) } }

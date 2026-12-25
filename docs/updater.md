@@ -75,7 +75,7 @@ Requests carry only `User-Agent: ndm/<version>` (no cookies, no identifiers, no 
 | Kind | Detected by | Update |
 |---|---|---|
 | AppImage | `$APPIMAGE` points to a file | download the `appimage` artifact, copy next to the running file, `chmod`, `fsync`, **atomic `rename`** over it; relaunch |
-| Windows | `target_os = windows` | run the `nsis` installer with `/P /R` (per-user install, no admin rights); app quits |
+| Windows | `target_os = windows` | run the `nsis` installer with `/P /R` (per-user install, no admin rights); app quits; the installer ends the daemon (`preinstallSection` in `Packager.toml`), since Windows does not replace a running program |
 | macOS | exe inside `X.app` | mount the `dmg`, `ditto` the bundle beside the old one, swap, relaunch with `open -n` |
 | `.deb` | exe under `/usr` or `/opt` | **not self-updated**: "NDM 0.2.0 is available. Your package manager will install it." |
 | Flatpak | `/.flatpak-info` or `$FLATPAK_ID` | not self-updated; "Flathub will install it" |
@@ -114,6 +114,6 @@ recovers by itself. Tests: `crates/ndm-cli/tests/upgrade.rs` (fake old daemon + 
 
 ## What is not covered
 
-- Windows and macOS installers and installer-driven updates are configured and compile-checked only (`ndm-install` builds for `x86_64-pc-windows-gnu` and `aarch64-apple-darwin`; `ndm-update` itself cannot be cross-checked because aws-lc needs a C toolchain for the target).
+- The Windows and macOS installers and the last step of an update are tried on GitHub's computers (`windows-installer.yml`, `mac-app.yml`), unsigned; a whole update there, from a published feed, has not been tried.
 - Delta updates, staged rollouts and a "skip this version" button do not exist.
 - The Updates section of Settings belongs to the Settings screen: the API is `updates::UpdateCmd` / `UpdateMsg` in `ndm-desktop` and `ndm_view::UpdateState::view`.

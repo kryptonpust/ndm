@@ -1,7 +1,7 @@
 #!/bin/bash
 # Uses an installed /Applications/NDM.app the way a person does, and takes pictures.
 # Run by .github/workflows/mac-app.yml on a Mac that nobody uses: it closes and quits the app.
-# Usage: try-mac.sh FOLDER_FOR_PICTURES
+# Usage: try-mac.sh FOLDER_FOR_PICTURES [UPDATE_PROGRAM DMG]   (crates/ndm-install/examples/update.rs)
 set -u
 shots=$1; app=/Applications/NDM.app/Contents/MacOS; failed=0
 file=NDM-0.0.2-x86_64.AppImage
@@ -63,5 +63,22 @@ check "its file is there" test -f "$HOME/Library/Application Support/Google/Chro
 ls "$HOME/Library/Application Support/Google/Chrome/NativeMessagingHosts/"
 check "and taken out again" "$app/ndm" native-host uninstall --browser chrome
 "$app/ndm" daemon stop
+
+if [ $# -ge 3 ]; then
+  # As NDM's updater does it: swapped while the app is open, then the service and the app end.
+  open /Applications/NDM.app; sleep 8
+  touch /Applications/NDM.app/Contents/old
+  check "an update can be put in place" "$2" "$3" /Applications/NDM.app
+  "$app/ndm" daemon stop; key q
+  sleep 12
+  check "the new version starts" running
+  check "with a window" has_windows 1
+  check "it is the new one" test ! -e /Applications/NDM.app/Contents/old
+  check "nothing is left over" test -z "$(ls -A /Applications | grep ndm-)"
+  check "it answers" "$app/ndm" status
+  shot 07-updated
+  key q; gone || pkill -f "$app/ndm-desktop"
+  "$app/ndm" daemon stop
+fi
 if pgrep -f "$app/ndm" ; then echo "FAILED  something still runs"; failed=1; fi
 exit $failed

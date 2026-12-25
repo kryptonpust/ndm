@@ -1,5 +1,5 @@
-//! macOS: swap the `.app` bundle with the one inside the downloaded DMG. Not run in
-//! tests (no Mac); `cargo check --target aarch64-apple-darwin -p ndm-install` compiles it.
+//! macOS: swap the `.app` bundle with the one inside the downloaded DMG. Tried by
+//! `scripts/release/try-mac.sh` on a real Mac.
 
 use std::path::Path;
 

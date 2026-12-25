@@ -35,7 +35,9 @@ jobs:
           plutil -p /Applications/NDM.app/Contents/Info.plist
           /Applications/NDM.app/Contents/MacOS/ndm --version
       - name: Use the app
-        run: scripts/release/try-mac.sh "$RUNNER_TEMP/shots"
+        run: |
+          cargo build --locked -p ndm-install --example update
+          scripts/release/try-mac.sh "$RUNNER_TEMP/shots" target/debug/examples/update "$(ls "$PWD"/dist/*.dmg)"
       - name: What went wrong
         if: failure()
         run: |
