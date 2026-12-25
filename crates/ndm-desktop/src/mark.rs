@@ -10,6 +10,7 @@ pub const INK: [u8; 3] = [0x18, 0x18, 0x1a];
 /// `#ededee`, the mark on dark grounds (GNOME's top bar).
 pub const LIGHT: [u8; 3] = [0xed, 0xed, 0xee];
 /// Sizes the tray offers; the host picks the one that fits its panel.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))] // only the Linux tray offers several
 pub const SIZES: [usize; 5] = [16, 22, 24, 32, 48];
 
 /// Where the parts are in a square, in pixels.

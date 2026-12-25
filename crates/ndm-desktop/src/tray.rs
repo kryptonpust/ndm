@@ -14,6 +14,7 @@ pub enum TrayCmd {
     /// Pause all, or resume all when `resume` is set in the tray state.
     BulkPauseResume,
     /// Switch start-at-login.
+    #[cfg_attr(not(target_os = "linux"), allow(dead_code))] // only the Linux tray has it
     ToggleLogin,
     /// Quit the app; downloads go on in the daemon.
     QuitApp,
@@ -196,6 +197,7 @@ pub fn spawn(tx: UnboundedSender<TrayCmd>, strings: ndm_view::Strings) -> TrayHa
 }
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
+#[allow(clippy::needless_pass_by_value)] // the same shape as on Linux, which keeps the strings
 pub fn spawn(tx: UnboundedSender<TrayCmd>, strings: ndm_view::Strings) -> TrayHandle {
     use tray_icon::menu::{Menu, MenuEvent, MenuItem};
     use tray_icon::{Icon, TrayIconBuilder};
