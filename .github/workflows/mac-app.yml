@@ -25,7 +25,8 @@ jobs:
           sw_vers; uname -m
           shasum -a 256 dist/*.dmg
           mkdir "$RUNNER_TEMP/dmg" "$RUNNER_TEMP/shots"
-          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" dist/*.dmg
+          # The image shows the licence and asks before it opens.
+          yes | PAGER=cat hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" dist/*.dmg > /dev/null
           ls -la "$RUNNER_TEMP/dmg"
           cp -R "$RUNNER_TEMP/dmg/NDM.app" /Applications/
           hdiutil detach "$RUNNER_TEMP/dmg"
