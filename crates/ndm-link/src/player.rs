@@ -30,6 +30,7 @@ pub fn play(url: &str, media_type: &str) -> Result<(), String> {
     }
 }
 
+#[cfg(any(target_os = "linux", windows))]
 fn spawn(program: &str, args: &[&str]) -> bool {
     Command::new(program)
         .args(args)

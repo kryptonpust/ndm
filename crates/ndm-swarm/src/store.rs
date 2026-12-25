@@ -364,6 +364,7 @@ impl Store {
         let mut own = [0; 8];
         getrandom::fill(&mut own).map_err(io::Error::other)?;
         let dir = root.join(format!("{TEMP_PREFIX}{}-{}", m.id(), hex::encode(own)));
+        #[cfg_attr(not(unix), expect(unused_mut))]
         let mut b = fs::DirBuilder::new();
         #[cfg(unix)]
         std::os::unix::fs::DirBuilderExt::mode(&mut b, 0o700);
