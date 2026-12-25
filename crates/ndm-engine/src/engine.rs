@@ -1608,7 +1608,7 @@ fn materialise(j: MaterialiseJob) -> std::io::Result<Receipt> {
         pause,
     } = j;
     let part = &resolved.part_path;
-    File::open(part)?.sync_all()?;
+    crate::cas::sync_file(part)?;
     if !pause.is_zero() {
         std::thread::sleep(pause);
     }

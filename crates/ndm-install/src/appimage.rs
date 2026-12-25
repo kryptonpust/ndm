@@ -31,7 +31,11 @@ pub fn replace_appimage(new: &Path, target: &Path) -> Result<(), InstallError> {
             fs::set_permissions(&tmp, fs::Permissions::from_mode(mode | 0o111))
                 .map_err(io("making the update executable"))?;
         }
-        fs::File::open(&tmp)
+        // Windows flushes only through a handle that may write.
+        fs::OpenOptions::new()
+            .read(true)
+            .write(cfg!(windows))
+            .open(&tmp)
             .and_then(|f| f.sync_all())
             .map_err(io("writing the update to disk"))?;
         fs::rename(&tmp, target).map_err(io(format!("replacing {}", target.display())))

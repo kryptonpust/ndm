@@ -18,7 +18,7 @@
 //! owns the files. A blob is registered in the index *before* the destination
 //! is written, so a crash in between leaves a usable cache entry.
 
-use std::fs::{self, File};
+use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -253,9 +253,7 @@ impl Cas {
             let _ = fs::remove_file(&tmp);
             return None;
         }
-        if File::open(&tmp).and_then(|f| f.sync_all()).is_err()
-            || fs::rename(&tmp, &blob_path).is_err()
-        {
+        if sync_file(&tmp).is_err() || fs::rename(&tmp, &blob_path).is_err() {
             let _ = fs::remove_file(&tmp);
             return None;
         }
@@ -377,7 +375,7 @@ fn move_into_cache(part: &Path, blob_path: &Path) -> io::Result<()> {
             let tmp = blob_path.with_extension("ndm-tmp");
             let _ = fs::remove_file(&tmp);
             fs::copy(part, &tmp)?;
-            File::open(&tmp)?.sync_all()?;
+            sync_file(&tmp)?;
             fs::rename(&tmp, blob_path)?;
             fs::remove_file(part)?;
         }
@@ -404,7 +402,7 @@ fn copy_atomic(src: &Path, target: &Path) -> io::Result<()> {
         reflink_copy::reflink_or_copy(src, &tmp)?;
         // `fs::copy` carries the blob's read-only bit over; the destination is the user's.
         make_writable(&tmp);
-        File::open(&tmp)?.sync_all()?;
+        sync_file(&tmp)?;
         fs::rename(&tmp, target)
     })();
     if res.is_err() {
@@ -415,10 +413,20 @@ fn copy_atomic(src: &Path, target: &Path) -> io::Result<()> {
     res
 }
 
+/// Flush a finished file to disk. Windows does so only through a handle that may write;
+/// elsewhere one that reads is enough, also for a file that is read-only.
+pub(crate) fn sync_file(path: &Path) -> io::Result<()> {
+    fs::OpenOptions::new()
+        .read(true)
+        .write(cfg!(windows))
+        .open(path)?
+        .sync_all()
+}
+
 fn sync_dir(dir: Option<&Path>) {
     #[cfg(unix)]
     if let Some(d) = dir
-        && let Ok(f) = File::open(d)
+        && let Ok(f) = fs::File::open(d)
     {
         let _ = f.sync_all();
     }
