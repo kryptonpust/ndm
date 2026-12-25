@@ -1,0 +1,41 @@
+# Builds an unsigned Windows installer to try out. Only by hand; publishes nothing: the file
+# is kept with the run for a week.
+name: windows-installer
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - name: Install NASM
+        run: choco install nasm -y
+      - run: cargo install cargo-packager --locked --version 0.11.8
+      - run: cargo build --profile dist --locked -p ndm-desktop -p ndm-cli
+      - run: cargo packager --formats nsis --config Packager.toml
+      - name: Install it, and start both programs
+        shell: pwsh
+        run: |
+          $setup = Get-Item dist/*-setup.exe
+          Start-Process $setup -ArgumentList '/S' -Wait
+          $ndm = Get-ChildItem $env:LOCALAPPDATA -Recurse -Filter ndm.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $ndm) { throw 'ndm.exe was not installed' }
+          Get-ChildItem $ndm.Directory
+          & $ndm.FullName --version
+          if ($LASTEXITCODE) { exit 1 }
+          $app = Start-Process (Join-Path $ndm.Directory 'ndm-desktop.exe') -PassThru
+          Start-Sleep 15
+          if ($app.HasExited) { throw "the app ended by itself, code $($app.ExitCode)" }
+          Stop-Process $app
+          Get-FileHash $setup -Algorithm SHA256 | Format-List
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ndm-windows-unsigned
+          path: dist/*-setup.exe
+          retention-days: 7
+          if-no-files-found: error

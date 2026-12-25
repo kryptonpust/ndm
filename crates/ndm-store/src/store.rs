@@ -140,7 +140,16 @@ impl Store {
             create_private_dir(dir)?;
         }
         keep_private(path)?;
-        let mut store = Self::init(Connection::open(path)?)?;
+        // SQLite does not wait its turn for everything that sets up a new database.
+        let give_up = std::time::Instant::now() + BUSY;
+        let mut store = loop {
+            match Self::init(Connection::open(path)?) {
+                Err(e) if must_wait(&e) && std::time::Instant::now() < give_up => {
+                    std::thread::sleep(std::time::Duration::from_millis(20));
+                }
+                r => break r?,
+            }
+        };
         let mut lock = path.as_os_str().to_owned();
         lock.push(".lock");
         store.lock_path = Some(lock.into());
@@ -195,7 +204,7 @@ impl Store {
         conn.pragma_update(None, "foreign_keys", "ON")?;
         // What is deleted may have been a login: overwrite it.
         conn.pragma_update(None, "secure_delete", "ON")?;
-        migrations().to_latest(&mut conn)?;
+        migrate(&mut conn)?;
         let store = Self {
             conn: Arc::new(Mutex::new(conn)),
             lock_path: None,
@@ -995,9 +1004,58 @@ pub(crate) fn log_event(
     Ok(())
 }
 
+/// Another connection is writing just now.
+fn must_wait(e: &StoreError) -> bool {
+    match e {
+        StoreError::Sqlite(e)
+        | StoreError::Migration(rusqlite_migration::Error::RusqliteError { err: e, .. }) => {
+            is_busy(e)
+        }
+        _ => false,
+    }
+}
+
+/// Bring the tables up to date. Another process may do the same just now (two starting for
+/// the first time): then a step fails here because it was done there. Go on from where that
+/// one got to; without progress the error is real.
+fn migrate(conn: &mut Connection) -> Result<(), StoreError> {
+    let version = |c: &Connection| c.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0));
+    let mut before = version(conn)?;
+    while let Err(e) = migrations().to_latest(conn) {
+        let now = version(conn)?;
+        if now <= before {
+            return Err(e.into());
+        }
+        before = now;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn many_may_open_a_new_database_at_once() {
+        for _ in 0..20 {
+            let tmp = tempfile::tempdir().expect("tmp");
+            let db = tmp.path().join("ndm.db");
+            let gate = std::sync::Barrier::new(6);
+            std::thread::scope(|s| {
+                let all: Vec<_> = (0..6)
+                    .map(|_| {
+                        s.spawn(|| {
+                            gate.wait();
+                            Store::open(&db).map(|_| ())
+                        })
+                    })
+                    .collect();
+                for t in all {
+                    t.join().expect("thread").expect("open");
+                }
+            });
+        }
+    }
     use ndm_types::{ErrorClass, JobError};
 
     fn req(url: &str) -> JobRequest {

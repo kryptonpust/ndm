@@ -148,6 +148,7 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
     #[test]
     fn inside_an_appimage_the_file_is_what_lasts() {
         let d = tempfile::tempdir().expect("tmp");
@@ -193,6 +194,7 @@ mod tests {
     const OLD: &str = "#!/bin/sh\nexec '/tmp/.mount_x/usr/bin/ndm' --home '/h o' native-host run \
                        --extension-id 'abc' \"$@\"\n";
 
+    #[cfg(unix)]
     #[test]
     fn a_launcher_whose_program_is_gone_is_written_again() {
         let now = Start {

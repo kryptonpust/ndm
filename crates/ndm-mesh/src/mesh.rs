@@ -155,7 +155,7 @@ pub(crate) struct Inner {
     pub state: Mutex<State>,
     node: Mutex<Option<Arc<Node>>>,
     /// Held while the endpoint is opened or closed.
-    switching: tokio::sync::Mutex<()>,
+    pub switching: tokio::sync::Mutex<()>,
     pub peers: Mutex<HashMap<DeviceId, Vec<Arc<PeerConn>>>>,
     /// One dial at a time per device.
     dialling: Mutex<HashMap<DeviceId, Arc<tokio::sync::Mutex<()>>>>,
@@ -751,8 +751,15 @@ impl Inner {
     /// it if there is none.
     pub async fn settle(self: &Arc<Self>) {
         if !self.is_wanted() {
-            self.close_node().await;
-        } else if let Err(e) = self.open_node().await {
+            let switching = self.switching.lock().await;
+            // A pairing may have begun, and opened it, while this waited for its turn.
+            if !self.is_wanted() {
+                self.close_locked().await;
+                return;
+            }
+            drop(switching);
+        }
+        if let Err(e) = self.open_node().await {
             tracing::error!(error = %e, "devices: cannot go online");
         }
     }
@@ -865,6 +872,11 @@ impl Inner {
 
     pub async fn close_node(&self) {
         let _switching = self.switching.lock().await;
+        self.close_locked().await;
+    }
+
+    /// [`Self::close_node`] for who holds `switching`.
+    async fn close_locked(&self) {
         let Some(node) = lock(&self.node).take() else {
             return;
         };

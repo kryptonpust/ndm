@@ -1154,6 +1154,25 @@ async fn pairing_is_refused_at_once_when_none_is_open() {
     assert!(matches!(e, MeshError::NotPaired), "{e:?}");
 }
 
+#[tokio::test]
+async fn going_offline_late_does_not_cut_off_a_pairing_that_has_begun() {
+    let pc = Node::new();
+    pc.offer(None, "pc").await;
+    let inner = &pc.mesh.inner;
+    // Something finds that there is nothing to be online for, and has to wait its turn.
+    let turn = inner.switching.lock().await;
+    let begun = lock(&inner.pairing).take();
+    let late = tokio::spawn({
+        let inner = Arc::clone(inner);
+        async move { inner.settle().await }
+    });
+    tokio::task::yield_now().await;
+    *lock(&inner.pairing) = begun;
+    drop(turn);
+    late.await.expect("settled");
+    assert!(inner.node().is_some(), "still online");
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn silent_pairing_calls_keep_their_places() {
     let pc = Node::new();

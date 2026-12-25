@@ -232,7 +232,14 @@ mod tests {
         let l = Launch {
             targets: vec![
                 Target::Url(MAGNET.into()),
-                Target::TorrentFile("/tmp/a.torrent".into()),
+                Target::TorrentFile(
+                    if cfg!(windows) {
+                        "C:/a.torrent"
+                    } else {
+                        "/tmp/a.torrent"
+                    }
+                    .into(),
+                ),
             ],
             refused: 0,
         };

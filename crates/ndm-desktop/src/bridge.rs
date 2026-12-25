@@ -386,7 +386,7 @@ async fn do_command(cmd: Cmd, client: Option<Client>, tx: UnboundedSender<Msg>) 
         }
         Cmd::NativeHost { browser, install } => {
             let verb = if install { "install" } else { "uninstall" };
-            let out = tokio::process::Command::new(ndm_exe())
+            let out = ndm_command()
                 .args(["native-host", verb, "--browser", &browser])
                 .stdin(std::process::Stdio::null())
                 .output()
@@ -419,6 +419,15 @@ async fn do_command(cmd: Cmd, client: Option<Client>, tx: UnboundedSender<Msg>) 
     }
 }
 
+/// The `ndm` program, without a console window of its own on Windows.
+fn ndm_command() -> tokio::process::Command {
+    #[cfg_attr(not(windows), allow(unused_mut))]
+    let mut c = tokio::process::Command::new(ndm_exe());
+    #[cfg(windows)]
+    c.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    c
+}
+
 /// Start at login: the app's own autostart entry, and the daemon's user service
 /// (`ndm daemon install`/`uninstall`; Windows has no user service, so only the entry).
 async fn set_start_at_login(on: bool) -> Result<(), String> {
@@ -430,7 +439,7 @@ async fn set_start_at_login(on: bool) -> Result<(), String> {
     } else {
         &["daemon", "uninstall"]
     };
-    let service = tokio::process::Command::new(ndm_exe())
+    let service = ndm_command()
         .args(args)
         .stdin(std::process::Stdio::null())
         .output()
@@ -455,7 +464,7 @@ async fn system_info() -> SystemInfo {
     .await
     .unwrap_or_default();
     let mut browsers = Vec::new();
-    if let Ok(o) = tokio::process::Command::new(ndm_exe())
+    if let Ok(o) = ndm_command()
         .args(["native-host", "status"])
         .stdin(std::process::Stdio::null())
         .output()

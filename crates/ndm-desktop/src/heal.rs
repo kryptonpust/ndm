@@ -144,7 +144,8 @@ fn broken_autostart(text: &str, exists: &dyn Fn(&Path) -> bool) -> bool {
     exec_program(&exec.replace(r"\\", r"\")).is_some_and(|p| needs_repair(&p, exists))
 }
 
-#[cfg(test)]
+// What is repaired is only there on Linux.
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
 

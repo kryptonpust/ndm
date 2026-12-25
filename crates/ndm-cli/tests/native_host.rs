@@ -42,7 +42,7 @@ impl Host {
             .arg("--home")
             .arg(home)
             .arg("--no-cache")
-            .args(["native-host", "run", "--app", "/bin/true"])
+            .args(["native-host", "run", "--app", "/usr/bin/true"])
             // what Chrome appends
             .arg(format!(
                 "chrome-extension://{}/",

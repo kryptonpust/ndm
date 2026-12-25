@@ -213,10 +213,13 @@ mod tests {
         // Guards against accidental changes to the canonical form, which would
         // silently break idempotency for persisted jobs.
         let k = key("https://example.com/file.bin");
-        assert_eq!(
-            k.as_str(),
+        // The folder is part of it, written as the system writes it.
+        let want = if cfg!(windows) {
+            "a45de7e3317ac66d28c45ae1d8b63846a2d9ed4425402f361a052249070952d2"
+        } else {
             "8a98a20b308fcf1a3386efc87b31a90581ed01952d80c41c324a4bda1aa7f1e2"
-        );
+        };
+        assert_eq!(k.as_str(), want);
     }
 
     #[test]

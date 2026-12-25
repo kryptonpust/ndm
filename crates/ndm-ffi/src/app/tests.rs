@@ -1005,7 +1005,7 @@ fn a_page_becomes_one_download_for_each_ticked_file() {
     let r = w.run(sheet.submit());
     assert!(r.added, "{r:?}");
     assert_eq!(r.note.as_deref(), Some("Added 2 downloads"));
-    let public = w.cfg.data_dir.replace("/data", "/public");
+    let public = w.host.dir.clone();
     wait("both files", || {
         std::fs::read_dir(&public).is_ok_and(|d| d.count() == 2)
     });
@@ -1046,11 +1046,11 @@ fn a_caught_download_brings_its_login() {
     );
     assert!(f.can_submit && f.page == PageState::None, "{f:?}");
     assert!(w.run(sheet.submit()).added);
-    let public = w.cfg.data_dir.replace("/data", "/public");
+    let public = w.host.dir.clone();
     wait("the file", || {
         std::fs::read_dir(&public).is_ok_and(|d| d.count() == 1)
     });
-    assert_eq!(only_file(Path::new(&public)), b"secret file");
+    assert_eq!(only_file(&public), b"secret file");
     // What a page view shows, with the login of the page.
     let sheet = core.new_add_sheet();
     let f = w.run(sheet.read_page(
@@ -1102,11 +1102,11 @@ fn a_video_in_pieces_offers_its_qualities_and_becomes_one_file() {
     let f = sheet.choose_quality(1);
     assert!(f.can_submit, "{f:?}");
     assert!(w.run(sheet.submit()).added);
-    let public = w.cfg.data_dir.replace("/data", "/public");
+    let public = w.host.dir.clone();
     wait("the video", || {
         std::fs::read_dir(&public).is_ok_and(|d| d.count() == 1)
     });
-    assert_eq!(only_file(Path::new(&public)).len(), 188 * 8);
+    assert_eq!(only_file(&public).len(), 188 * 8);
     let name = std::fs::read_dir(&public)
         .unwrap()
         .next()

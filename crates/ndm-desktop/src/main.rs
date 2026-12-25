@@ -11,6 +11,8 @@
 //! `ndm-desktop -- "<link>"`; after `--` nothing is a flag. See docs/ndm-scheme.md.
 
 #![cfg_attr(test, allow(clippy::unwrap_used))]
+// A released app opens no console window next to its own.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod app;
 mod app_settings;

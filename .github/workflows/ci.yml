@@ -23,6 +23,13 @@ jobs:
       - name: Install NASM (Windows)
         if: runner.os == 'Windows'
         run: choco install nasm -y
+      # The usual folder for temporary files is in AppData, where agents may save nothing.
+      - name: Temporary files outside AppData (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          echo "TEMP=$RUNNER_TEMP" >> "$GITHUB_ENV"
+          echo "TMP=$RUNNER_TEMP" >> "$GITHUB_ENV"
       # What the desktop app draws and talks to X11 with.
       - name: Install libraries (Linux)
         if: runner.os == 'Linux'

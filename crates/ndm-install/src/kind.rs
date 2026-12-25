@@ -104,6 +104,7 @@ mod tests {
         None
     }
 
+    #[cfg(unix)]
     #[test]
     fn linux_kinds() {
         let d = tempfile::tempdir().expect("tmp");

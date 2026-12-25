@@ -156,7 +156,9 @@ async fn line(data: &bytes::Bytes, speed: usize) -> (Arc<Server>, Url) {
 
 fn saved(out: &str, data: &[u8], below: &Path) {
     let path = PathBuf::from(out.lines().next().expect("path"));
-    assert!(path.starts_with(below), "{}", path.display());
+    // On a Mac the folder for temporary files is behind a link.
+    let real = |p: &Path| p.canonicalize().expect("there");
+    assert!(real(&path).starts_with(real(below)), "{}", path.display());
     assert!(std::fs::read(&path).expect("file") == data, "other bytes");
     let beside = std::fs::read_dir(path.parent().expect("dir")).expect("dir");
     assert_eq!(beside.count(), 1, "nothing else is left there");

@@ -408,20 +408,38 @@ mod tests {
         assert_eq!(parse_arg("https://a.org/ x", None), Err(LinkError::Control));
     }
 
+    /// A full path, as this system writes one.
+    const A: &str = if cfg!(windows) {
+        "C:/tmp/a.torrent"
+    } else {
+        "/tmp/a.torrent"
+    };
+
     #[test]
     fn torrent_files() {
         let cwd = Path::new("/home/me");
-        assert_eq!(
-            parse_arg("/tmp/a.torrent", Some(cwd)),
-            Ok(Target::TorrentFile("/tmp/a.torrent".into()))
-        );
+        assert_eq!(parse_arg(A, Some(cwd)), Ok(Target::TorrentFile(A.into())));
         assert_eq!(
             parse_arg("Downloads/B.TORRENT", Some(cwd)),
             Ok(Target::TorrentFile("/home/me/Downloads/B.TORRENT".into()))
         );
         assert_eq!(
-            parse_arg("file:///tmp/a%20b.torrent", None),
-            Ok(Target::TorrentFile("/tmp/a b.torrent".into()))
+            parse_arg(
+                if cfg!(windows) {
+                    "file:///C:/a%20b.torrent"
+                } else {
+                    "file:///a%20b.torrent"
+                },
+                None
+            ),
+            Ok(Target::TorrentFile(
+                if cfg!(windows) {
+                    "C:/a b.torrent"
+                } else {
+                    "/a b.torrent"
+                }
+                .into()
+            ))
         );
         assert_eq!(parse_arg("/tmp/a.txt", Some(cwd)), Err(LinkError::Unknown));
         assert_eq!(parse_arg("a.torrent", None), Err(LinkError::Unknown));
@@ -436,7 +454,7 @@ mod tests {
         for t in [
             Target::Url(MAGNET.to_owned()),
             Target::Url("https://example.org/a.iso".to_owned()),
-            Target::TorrentFile("/tmp/a.torrent".into()),
+            Target::TorrentFile(A.into()),
             Target::Show,
         ] {
             assert_eq!(parse_arg(&t.to_arg(), None), Ok(t));
@@ -450,14 +468,7 @@ mod tests {
     #[test]
     fn launch_reads_targets_not_flags() {
         let l = Launch::from_args(
-            &args(&[
-                "--theme",
-                "dark",
-                "--background",
-                MAGNET,
-                "/tmp/x.torrent",
-                "bogus:thing",
-            ]),
+            &args(&["--theme", "dark", "--background", MAGNET, A, "bogus:thing"]),
             &["--theme"],
             None,
         );
@@ -465,7 +476,7 @@ mod tests {
             l.targets,
             vec![
                 Target::Url(MAGNET.to_owned()),
-                Target::TorrentFile("/tmp/x.torrent".into())
+                Target::TorrentFile(A.into())
             ]
         );
         assert_eq!(l.refused, 1);
