@@ -302,13 +302,6 @@ fn main() {
     let (tray_tx, mut tray_rx) = tokio::sync::mpsc::unbounded_channel::<tray::TrayCmd>();
     // The tray icon can be turned off in Settings (read at start-up).
     let saved = app_settings::AppSettings::load();
-    let tray = saved
-        .show_tray
-        .then(|| tray::spawn(tray_tx, ndm_view::Strings::en_us()));
-    let tray_active = tray.as_ref().map_or_else(
-        || std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
-        |t| t.active.clone(),
-    );
     args.background |= saved.start_hidden && saved.show_tray;
 
     let application = application().with_assets(Assets);
@@ -323,6 +316,15 @@ fn main() {
         }
     });
     application.run(move |cx: &mut App| {
+        // Not before the app runs: on macOS the icon would create the application object itself,
+        // of a kind that GPUI cannot use, and the app would end at once.
+        let tray = saved
+            .show_tray
+            .then(|| tray::spawn(tray_tx, ndm_view::Strings::en_us()));
+        let tray_active = tray.as_ref().map_or_else(
+            || std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            |t| t.active.clone(),
+        );
         gpui_kit::init(cx);
         app::bind_keys(cx);
         load_fonts(cx);

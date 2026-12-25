@@ -53,6 +53,9 @@ jobs:
         if: failure()
         run: |
           screencapture -x "$RUNNER_TEMP/shots/failed.png" || true
+          # Started from here, the app says why it ends.
+          RUST_BACKTRACE=1 NDM_LOG=info /Applications/NDM.app/Contents/MacOS/ndm-desktop > "$RUNNER_TEMP/app.log" 2>&1 &
+          sleep 15; tail -80 "$RUNNER_TEMP/app.log"
           find ~/Library/Logs/DiagnosticReports -name '*ndm*' -exec head -c 6000 {} \; || true
           log show --last 5m --style compact --predicate 'process CONTAINS "ndm"' | tail -60 || true
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

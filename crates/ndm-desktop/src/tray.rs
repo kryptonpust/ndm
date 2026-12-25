@@ -204,7 +204,7 @@ pub fn spawn(tx: UnboundedSender<TrayCmd>, strings: ndm_view::Strings) -> TrayHa
 
     let (utx, _urx) = std::sync::mpsc::channel::<TrayState>();
     let active = Arc::new(AtomicBool::new(false));
-    // UNTESTED: must run on the main thread after GPUI's event loop exists; menu texts are static here.
+    // Must run on the main thread, inside GPUI's `run` (see `main`); menu texts are static here.
     let menu = Menu::new();
     let show = MenuItem::new(strings.t("tray-show"), true, None);
     let bulk = MenuItem::new(strings.t("tray-pause-all"), true, None);
