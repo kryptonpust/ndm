@@ -1,0 +1,28 @@
+[package]
+name = "ndm-types"
+description = "Shared types for NDM: jobs, requests, receipts, errors"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[features]
+# Derive `utoipa::ToSchema` for the wire types (used by the API crate).
+openapi = ["dep:utoipa"]
+
+[dependencies]
+utoipa = { workspace = true, optional = true }
+base64.workspace = true
+blake3.workspace = true
+serde.workspace = true
+sha1.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+url.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

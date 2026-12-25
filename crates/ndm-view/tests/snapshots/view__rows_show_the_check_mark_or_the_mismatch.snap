@@ -1,0 +1,67 @@
+---
+source: crates/ndm-view/tests/view.rs
+expression: out
+---
+== not checked
+name: debian-13.2.0-amd64-netinst.iso
+secondary: Muted(cdimage.debian.org) Muted( · ) Muted(Done · 11:08)
+figure: "754 MB"  speed: ""
+bar: false []
+toggle: None  menu: [ShowInFolder, Remove, MoveToTrash, DeletePermanently]  fix: None
+label: debian-13.2.0-amd64-netinst.iso, cdimage.debian.org · Done · 11:08, 754 MB
+
+== signed by the site
+name: debian-13.2.0-amd64-netinst.iso
+secondary: Muted(cdimage.debian.org) Muted( · ) Ok(✓) Muted( Signed by example.org)
+figure: "754 MB"  speed: ""
+bar: false []
+toggle: None  menu: [ShowInFolder, Remove, MoveToTrash, DeletePermanently]  fix: None
+label: debian-13.2.0-amd64-netinst.iso, cdimage.debian.org · ✓ Signed by example.org, 754 MB
+
+== matches a published sha-256
+name: debian-13.2.0-amd64-netinst.iso
+secondary: Muted(cdimage.debian.org) Muted( · ) Ok(✓) Muted( Matches published checksum)
+figure: "754 MB"  speed: ""
+bar: false []
+toggle: None  menu: [ShowInFolder, Remove, MoveToTrash, DeletePermanently]  fix: None
+label: debian-13.2.0-amd64-netinst.iso, cdimage.debian.org · ✓ Matches published checksum, 754 MB
+
+== matches a published sha-512
+name: debian-13.2.0-amd64-netinst.iso
+secondary: Muted(cdimage.debian.org) Muted( · ) Ok(✓) Muted( Matches published checksum)
+figure: "754 MB"  speed: ""
+bar: false []
+toggle: None  menu: [ShowInFolder, Remove, MoveToTrash, DeletePermanently]  fix: None
+label: debian-13.2.0-amd64-netinst.iso, cdimage.debian.org · ✓ Matches published checksum, 754 MB
+
+== mismatch
+name: debian-13.2.0-amd64-netinst.iso
+secondary: Muted(cdimage.debian.org) Muted( · ) Danger(Doesn't match what example.org published)
+figure: "754 MB"  speed: ""
+bar: false []
+toggle: None  menu: [ShowInFolder, Remove, MoveToTrash, DeletePermanently]  fix: None
+label: debian-13.2.0-amd64-netinst.iso, cdimage.debian.org · Doesn't match what example.org published, 754 MB
+
+== key changed
+name: debian-13.2.0-amd64-netinst.iso
+secondary: Muted(cdimage.debian.org) Muted( · ) Muted(Done · 11:08)
+figure: "754 MB"  speed: ""
+bar: false []
+toggle: None  menu: [ShowInFolder, Remove, MoveToTrash, DeletePermanently]  fix: None
+label: debian-13.2.0-amd64-netinst.iso, cdimage.debian.org · Done · 11:08, 754 MB
+
+== check failed
+name: debian-13.2.0-amd64-netinst.iso
+secondary: Muted(cdimage.debian.org) Muted( · ) Muted(Done · 11:08)
+figure: "754 MB"  speed: ""
+bar: false []
+toggle: None  menu: [ShowInFolder, Remove, MoveToTrash, DeletePermanently]  fix: None
+label: debian-13.2.0-amd64-netinst.iso, cdimage.debian.org · Done · 11:08, 754 MB
+
+== checked, nothing found
+name: debian-13.2.0-amd64-netinst.iso
+secondary: Muted(cdimage.debian.org) Muted( · ) Muted(Done · 11:08)
+figure: "754 MB"  speed: ""
+bar: false []
+toggle: None  menu: [ShowInFolder, Remove, MoveToTrash, DeletePermanently]  fix: None
+label: debian-13.2.0-amd64-netinst.iso, cdimage.debian.org · Done · 11:08, 754 MB

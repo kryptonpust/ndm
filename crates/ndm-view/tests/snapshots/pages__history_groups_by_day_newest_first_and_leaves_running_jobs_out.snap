@@ -1,0 +1,15 @@
+---
+source: crates/ndm-view/tests/pages.rs
+expression: render_history(&vm)
+---
+History | [All 6] Done 3 Failed 1 Cancelled 2
+## Today
+- stopped.bin | example.org · 12:07 | Cancelled | ["history-action-copy", "history-action-again", "history-action-remove"]
+- debian.iso | example.org · 754 MB · 11:08 | Done | ["history-action-open", "history-action-show", "history-action-copy", "history-action-again", "history-action-check", "history-action-remove"]
+- broken.bin | example.org · 10:08 | Failed. The file is not at that link any more. Check the link. | ["history-action-copy", "history-action-again", "history-action-remove"]
+- Torrent c12fe1c0 | 08:08 | Cancelled | ["history-action-copy", "history-action-again", "history-action-remove"]
+## Yesterday
+- older.iso | example.org · 754 MB · 12:07 | Done | ["history-action-open", "history-action-show", "history-action-copy", "history-action-again", "history-action-check", "history-action-remove"]
+## 9 Dec
+- ancient.iso | example.org · 754 MB · 12:08 | Done | ["history-action-open", "history-action-show", "history-action-copy", "history-action-again", "history-action-check", "history-action-remove"]
+6 shown of 6; Clear history

@@ -1,0 +1,21 @@
+[package]
+name = "ndm-proto"
+description = "NDM local API: wire types, well-known paths and the local socket/pipe transport"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+ndm-types = { workspace = true, features = ["openapi"] }
+directories.workspace = true
+serde.workspace = true
+tokio.workspace = true
+utoipa.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

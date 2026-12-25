@@ -1,0 +1,24 @@
+[package]
+name = "ndm-sources"
+description = "Turns hf:// and gh:// addresses into plain, pinned HTTPS downloads"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+html5ever.workspace = true
+ndm-types.workspace = true
+percent-encoding.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+axum.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "NDM",
+  "version": "0.0.1",
+  "description": "Sends large downloads to NDM, which resumes them, checks them and keeps them safe.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAoE/MRNi0t6+QkJc8o3LapALdQm0lT+CFrIGcMrAdXq4ZJFilelZ4cH9ut3gH2p9ez9uQ9zRnKjQsQB9Ax3NfT3+/vPLwK1xi6K90uAWQshQXi2Wx0D9YLMrvp58TKwDy4yTC5saaCIkWa+6qH0yMV93pQP/nxOUDWNnJ4hooN73i8qCgRyQxyoY8WzQqDBHBCRR30qAVLfqwl0h80XHcYdcTTnaC07I+pwdDZJ2CTXD9jqOX+0fqen/Es8qV8iELjSj4k4FhrGrLt7shWlaoXPX4i+tTFrD8XHTZ+cBL25DbKG8jhEwO3r1SNapVI+D3jE0/OJ/ZvD+kT9U20ox5wwIDAQAB",
+  "icons": {"16": "icons/ndm-16.png", "32": "icons/ndm-32.png", "48": "icons/ndm-48.png", "128": "icons/ndm-128.png"},
+  "permissions": ["downloads", "nativeMessaging", "contextMenus", "storage", "activeTab"],
+  "optional_permissions": ["cookies", "webRequest"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "action": {
+    "default_title": "NDM downloads",
+    "default_popup": "popup/popup.html",
+    "default_icon": {"16": "icons/ndm-16.png", "32": "icons/ndm-32.png"}
+  },
+  "options_ui": {"page": "options/options.html", "open_in_tab": true},
+  "background": {"service_worker": "background.js", "type": "module"}
+}

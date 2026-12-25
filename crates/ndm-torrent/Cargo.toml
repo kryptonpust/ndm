@@ -1,0 +1,29 @@
+[package]
+name = "ndm-torrent"
+description = "NDM BitTorrent driver: a small trait plus an implementation on librqbit"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[features]
+default = ["librqbit"]
+# The librqbit-backed driver. Without it only the trait and its types are built
+# (what `ndm-engine` needs), so the engine and the clients stay light.
+librqbit = ["dep:librqbit"]
+
+[dependencies]
+ndm-types.workspace = true
+async-trait.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+librqbit = { version = "9.1", default-features = false, features = ["rust-tls"], optional = true }
+tokio.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+tokio.workspace = true
+sha1.workspace = true
+
+[lints]
+workspace = true

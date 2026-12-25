@@ -1,0 +1,12 @@
+{
+  "name": "ndm-browser-ext",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "description": "NDM browser extension (Chromium and Firefox). No dependencies, no bundler.",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.js"
+  },
+  "license": "GPL-3.0-only"
+}

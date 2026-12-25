@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream metadata. The id `dev.ndm.NDM` is a placeholder until the project owns the
+     domain it names (Flathub requires that): see docs/updater.md, "Release checklist". -->
+<component type="desktop-application">
+  <id>dev.ndm.NDM</id>
+  <name>NDM</name>
+  <summary>Download on any of your devices, from any of them</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <url type="homepage">https://kryptonpust.github.io/ndm/</url>
+  <url type="bugtracker">https://github.com/kryptonpust/ndm/issues</url>
+  <url type="vcs-browser">https://github.com/kryptonpust/ndm</url>
+  <developer id="dev.ndm"><name>The NDM authors</name></developer>
+  <description>
+    <p>NDM, the Naive Download Manager, downloads large files faster and more reliably: it splits a download into parts, resumes after interruptions and checks the finished file.</p>
+    <p>When a publisher has signed a list of its files, NDM tells you the file you got is the one they published.</p>
+    <ul>
+      <li>Start, watch and pause downloads on your other devices</li>
+      <li>A tool for AI agents (MCP), with limits you set</li>
+      <li>Resumable, multi-part downloads</li>
+      <li>BitTorrent and magnet links</li>
+      <li>Schedules, download windows and watched folders</li>
+      <li>Runs quietly from the tray; no account, no telemetry</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">ndm-desktop.desktop</launchable>
+  <provides>
+    <binary>ndm-desktop</binary>
+    <binary>ndm</binary>
+  </provides>
+  <categories>
+    <category>Network</category>
+    <category>FileTransfer</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.0.1" date="2026-12-19"/>
+  </releases>
+</component>

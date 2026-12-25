@@ -1,0 +1,147 @@
+---
+source: crates/ndm-view/tests/view.rs
+expression: out
+---
+--- queued
+name: new-thing.zip
+secondary: Muted(example.com) Muted( · ) Muted(Waiting in line)
+figure: ""  speed: ""
+bar: true [1.00/0.00/Waiting]
+toggle: Some(Pause)  menu: [Remove, MoveToTrash, DeletePermanently]  fix: None
+label: new-thing.zip, example.com · Waiting in line
+
+--- resolving
+name: new-thing.zip
+secondary: Muted(example.com) Muted( · ) Muted(Resolving…)
+figure: ""  speed: ""
+bar: true [1.00/0.00/This]
+toggle: Some(Pause)  menu: [Remove, MoveToTrash, DeletePermanently]  fix: None
+label: new-thing.zip, example.com · Resolving…
+
+--- resolving, bare host
+name: example.com
+secondary: Muted(example.com) Muted( · ) Muted(Resolving…)
+figure: ""  speed: ""
+bar: true [1.00/0.00/This]
+toggle: Some(Pause)  menu: [Remove, MoveToTrash, DeletePermanently]  fix: None
+label: example.com, example.com · Resolving…
+
+--- starting
+name: a.bin
+secondary: Muted(h.org) Muted( · ) Muted(Starting…)
+figure: "0.0 of 1.0 GB"  speed: ""
+bar: true [1.00/0.00/This]
+toggle: Some(Pause)  menu: [Remove, MoveToTrash, DeletePermanently]  fix: None
+label: a.bin, h.org · Starting…, 0.0 of 1.0 GB
+
+--- running, but nothing comes in
+name: a.bin
+secondary: Muted(h.org) Muted( · ) Muted(Waiting for data…)
+figure: "0.1 of 1.0 GB"  speed: ""
+bar: true [1.00/0.08/This]
+toggle: Some(Pause)  menu: [Remove, MoveToTrash, DeletePermanently]  fix: None
+label: a.bin, h.org · Waiting for data…, 0.1 of 1.0 GB
+
+--- verifying
+name: a.bin
+secondary: Muted(h.org) Muted( · ) Muted(Checking the file…)
+figure: "5.0 of 5.0 MB"  speed: ""
+bar: true [1.00/1.00/This]
+toggle: Some(Pause)  menu: [Remove, MoveToTrash, DeletePermanently]  fix: None
+label: a.bin, h.org · Checking the file…, 5.0 of 5.0 MB
+
+--- saving
+name: a.bin
+secondary: Muted(h.org) Muted( · ) Muted(Saving the file…)
+figure: "5.0 of 5.0 MB"  speed: ""
+bar: true [1.00/1.00/This]
+toggle: Some(Pause)  menu: [Remove, MoveToTrash, DeletePermanently]  fix: None
+label: a.bin, h.org · Saving the file…, 5.0 of 5.0 MB
+
+--- paused
+name: ubuntu-26.04-desktop-amd64.iso
+secondary: Muted(releases.ubuntu.com) Muted( · ) Muted(Paused)
+figure: "0.7 of 6.1 GB"  speed: ""
+bar: true [0.50/0.30/Waiting 0.50/0.12/Waiting]
+toggle: Some(Resume)  menu: [Remove, MoveToTrash, DeletePermanently]  fix: None
+label: ubuntu-26.04-desktop-amd64.iso, releases.ubuntu.com · Paused, 0.7 of 6.1 GB
+
+--- cancelled
+name: a.bin
+secondary: Muted(h.org) Muted( · ) Muted(Cancelled)
+figure: ""  speed: ""
+bar: true [1.00/0.00/Waiting]
+toggle: Some(Resume)  menu: [Remove, MoveToTrash, DeletePermanently]  fix: None
+label: a.bin, h.org · Cancelled
+
+--- waiting for disk
+name: a.bin
+secondary: Muted(h.org) Muted( · ) Warn(Waiting for disk space. Free some space and it continues.)
+figure: "10 of 100 B"  speed: ""
+bar: true [1.00/0.10/Waiting]
+toggle: Some(Resume)  menu: [Remove, MoveToTrash, DeletePermanently]  fix: None
+label: a.bin, h.org · Waiting for disk space. Free some space and it continues., 10 of 100 B
+
+--- waiting other
+name: a.bin
+secondary: Muted(h.org) Muted( · ) Warn(Waiting: wifi)
+figure: ""  speed: ""
+bar: true [1.00/0.00/Waiting]
+toggle: Some(Resume)  menu: [Remove, MoveToTrash, DeletePermanently]  fix: None
+label: a.bin, h.org · Waiting: wifi
+
+--- waiting: the same torrent runs in another job
+name: Open Textbooks
+secondary: Warn(Waiting: running in another job)
+figure: ""  speed: ""
+bar: true [1.00/0.00/Waiting]
+toggle: Some(Resume)  menu: [Remove, MoveToTrash, DeletePermanently]  fix: None
+label: Open Textbooks, Waiting: running in another job
+
+--- failed: link expired
+name: studio-recording-final.wav
+secondary: Danger(The link expired. Open the page again to get a new one.)
+figure: ""  speed: ""
+bar: false []
+toggle: None  menu: [Remove, MoveToTrash, DeletePermanently]  fix: Some(TryAgain)
+label: studio-recording-final.wav, The link expired. Open the page again to get a new one.
+
+--- failed: local
+name: a.bin
+secondary: Danger(Couldn't save the file: No space left on device. Check the folder and the free space.)
+figure: ""  speed: ""
+bar: false []
+toggle: None  menu: [Remove, MoveToTrash, DeletePermanently]  fix: Some(TryAgain)
+label: a.bin, Couldn't save the file: No space left on device. Check the folder and the free space.
+
+--- done, verified
+name: debian-13.2.0-amd64-netinst.iso
+secondary: Muted(cdimage.debian.org) Muted( · ) Ok(✓) Muted( Verified · 11:08)
+figure: "754 MB"  speed: ""
+bar: false []
+toggle: None  menu: [ShowInFolder, Remove, MoveToTrash, DeletePermanently]  fix: None
+label: debian-13.2.0-amd64-netinst.iso, cdimage.debian.org · ✓ Verified · 11:08, 754 MB
+
+--- done, from cache
+name: blender-4.5-linux-x64.tar.xz
+secondary: Muted(cdimage.debian.org) Muted( · ) Ok(✓) Muted( Verified · already on this computer, done instantly)
+figure: "382 MB"  speed: ""
+bar: false []
+toggle: None  menu: [ShowInFolder, Remove, MoveToTrash, DeletePermanently]  fix: None
+label: blender-4.5-linux-x64.tar.xz, cdimage.debian.org · ✓ Verified · already on this computer, done instantly, 382 MB
+
+--- done, nothing to compare
+name: debian-13.2.0-amd64-netinst.iso
+secondary: Muted(cdimage.debian.org) Muted( · ) Muted(Done · Yesterday 06:08)
+figure: "754 MB"  speed: ""
+bar: false []
+toggle: None  menu: [ShowInFolder, Remove, MoveToTrash, DeletePermanently]  fix: None
+label: debian-13.2.0-amd64-netinst.iso, cdimage.debian.org · Done · Yesterday 06:08, 754 MB
+
+--- done, long ago
+name: debian-13.2.0-amd64-netinst.iso
+secondary: Muted(cdimage.debian.org) Muted( · ) Muted(Done · 19 Sep)
+figure: "754 MB"  speed: ""
+bar: false []
+toggle: None  menu: [ShowInFolder, Remove, MoveToTrash, DeletePermanently]  fix: None
+label: debian-13.2.0-amd64-netinst.iso, cdimage.debian.org · Done · 19 Sep, 754 MB

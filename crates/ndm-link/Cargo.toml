@@ -1,0 +1,22 @@
+[package]
+name = "ndm-link"
+description = "Links NDM opens: magnet:, ndm: and .torrent arguments, and registering the app as their handler"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+percent-encoding.workspace = true
+thiserror.workspace = true
+url.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-registry = "0.6"
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

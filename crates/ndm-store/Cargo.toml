@@ -1,0 +1,22 @@
+[package]
+name = "ndm-store"
+description = "SQLite persistence for NDM jobs, segments, receipts and settings"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+ndm-types.workspace = true
+fs4.workspace = true
+rusqlite.workspace = true
+rusqlite_migration.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

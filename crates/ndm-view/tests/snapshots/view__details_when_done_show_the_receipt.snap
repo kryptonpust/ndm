@@ -1,0 +1,21 @@
+---
+source: crates/ndm-view/tests/view.rs
+expression: render_details(&p.details(&ctx()).unwrap())
+---
+title: debian-13.2.0-amd64-netinst.iso
+subtitle: cdimage.debian.org/debian-cd
+big: ""
+state: ["✓", " Verified · 11:08"]
+summary: ""
+segments: 0
+pieces: 
+pieces_label: ""
+fact: Size: 754 MB (mono=true)
+fact: Saved to: ~/Downloads/debian-13.2.0-amd64-netinst.iso (mono=true)
+fact: Finished: 11:08 (mono=false)
+fact: Checked by: The SHA-256 you asked for (mono=false)
+hash: SHA-256: sha256:9f2c41…7be41a (62 chars)
+hash: BLAKE3: blake3:b3b3b3…b3b3b3 (64 chars)
+check actions: CheckAgain -> Check again
+actions: [ShowInFolder]  menu: [ShowInFolder, Remove, MoveToTrash, DeletePermanently]
+folder: /home/me/Downloads

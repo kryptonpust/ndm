@@ -1,0 +1,27 @@
+---
+source: crates/ndm-view/tests/view.rs
+expression: render_details(&p.details(&ctx()).unwrap())
+---
+title: Llama-3.1-70B-Instruct-Q4_K_M.gguf
+subtitle: huggingface.co/meta-llama
+big: "52%"
+state: ["6 min left"]
+summary: "8 parts at once"
+segments: 8
+part: Part 1 · This computer | 100% | 1.00 | This
+part: Part 2 · This computer | 100% | 1.00 | This
+part: Part 3 · This computer | 64% | 0.64 | This
+part: Part 4 · This computer | 38% | 0.38 | This
+part: Part 5 · This computer | 58% | 0.58 | This
+part: Part 6 · This computer | 30% | 0.30 | This
+part: Part 7 · This computer | 22% | 0.22 | This
+part: Part 8 · This computer | 10% | 0.10 | This
+pieces: #######################################################~~......########~............############~~.......######~~.............#####~...............##~~.................
+pieces_label: "52% downloaded"
+fact: Speed: 61 MB/s (mono=true)
+fact: Downloaded: 22.4 of 42.5 GB (mono=true)
+fact: Time left: About 6 minutes (mono=false)
+fact: Saved to: ~/models (mono=true)
+fact: Checked by: The SHA-256 you asked for (mono=false)
+actions: [Pause, Cancel]  menu: [Remove, MoveToTrash, DeletePermanently]
+folder: /home/me/models

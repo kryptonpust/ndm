@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NDM downloads</title>
+  <link rel="stylesheet" href="../ui.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main aria-labelledby="title">
+    <header>
+      <h1 id="title">NDM downloads</h1>
+      <button id="open-app" class="quiet" type="button">Open NDM</button>
+    </header>
+
+    <p id="status" class="status" role="status" aria-live="polite" hidden></p>
+
+    <section id="problem" class="notice" hidden aria-labelledby="problem-line">
+      <p id="problem-line" role="status"></p>
+      <button id="share-cookies" type="button" hidden>Share this site's cookies with NDM</button>
+    </section>
+
+    <section id="setup" class="notice" hidden aria-labelledby="setup-line">
+      <p id="setup-line"></p>
+      <p><code id="setup-command"></code></p>
+      <button id="retry" type="button">Try again</button>
+    </section>
+
+    <section id="pending-section" hidden aria-labelledby="pending-title">
+      <h2 id="pending-title">Waiting for you</h2>
+      <ul id="pending" class="rows"></ul>
+    </section>
+
+    <section id="videos-section" hidden aria-labelledby="videos-title">
+      <h2 id="videos-title">Videos on this page</h2>
+      <ul id="videos" class="rows"></ul>
+    </section>
+
+    <section id="find" class="notice" hidden aria-labelledby="find-line">
+      <p id="find-line">NDM can list the videos on a page: it watches which addresses your tabs ask for, changes nothing, and forgets them when you leave the page.</p>
+      <button id="find-on" type="button">Find videos on pages</button>
+    </section>
+
+    <section aria-labelledby="recent-title">
+      <h2 id="recent-title" class="visually-hidden">Recent downloads</h2>
+      <p id="empty" class="secondary empty" hidden>Nothing here yet. Large downloads from your browser appear here once NDM has them.</p>
+      <ul id="rows" class="rows"></ul>
+    </section>
+
+    <footer>
+      <label id="site-toggle" hidden>
+        <input type="checkbox" id="site-capture">
+        <span id="site-label">Send downloads from this site to NDM</span>
+      </label>
+      <a id="options-link" href="../options/options.html" target="_blank" rel="noopener">Settings</a>
+    </footer>
+  </main>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

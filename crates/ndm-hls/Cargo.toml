@@ -1,0 +1,23 @@
+[package]
+name = "ndm-hls"
+description = "HLS playlists, DASH manifests and MP4 track joining: pure, no network"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[features]
+# A generator of tiny synthetic MP4 files, for tests (here and in the engine).
+synth = []
+
+[dependencies]
+roxmltree.workspace = true
+thiserror.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+ndm-hls = { path = ".", features = ["synth"] }
+proptest.workspace = true
+
+[lints]
+workspace = true

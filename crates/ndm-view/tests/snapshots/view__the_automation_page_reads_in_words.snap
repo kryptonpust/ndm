@@ -1,0 +1,12 @@
+---
+source: crates/ndm-view/tests/view.rs
+expression: out
+---
+window 1: Weekdays, 01:00 to 07:00 | Limited to 5.0 MB/s
+window 2: Weekends, all day | 
+window 3: Mon, Wed, Fri, 22:00 to 02:00 | 
+status: Some("The window is closed. It opens tomorrow at 01:00.")
+cap now: None
+notes: ["This network is metered.", "This computer is running on battery."]
+watch 1: /home/me/Drop | Saves to /home/me/models
+watch 2: /home/me/Torrents | Saves to your download folder

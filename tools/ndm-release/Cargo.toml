@@ -1,0 +1,27 @@
+[package]
+name = "ndm-release"
+description = "Release tool for NDM maintainers: generate the update key, build and sign the update feed (Ed25519 + ML-DSA-65), verify a feed against its files"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+ndm-publisher.workspace = true
+ndm-update.workspace = true
+ndm-proto.workspace = true
+anyhow.workspace = true
+base64.workspace = true
+blake3.workspace = true
+clap.workspace = true
+hex.workspace = true
+percent-encoding.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

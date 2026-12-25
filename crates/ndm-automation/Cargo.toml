@@ -1,0 +1,38 @@
+[package]
+name = "ndm-automation"
+description = "NDM automation: time windows, start-at and conditions (unmetered, mains power), watch folders"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+ndm-types.workspace = true
+async-trait.workspace = true
+hex.workspace = true
+jiff = "1.1"
+notify-debouncer-full = "0.8"
+sha2.workspace = true
+tokio = { workspace = true, features = ["io-util"] }
+tracing.workspace = true
+
+# Mains power: ISC, reads sysfs on Linux, IOKit on macOS, the power API on Windows.
+[target.'cfg(any(target_os = "linux", target_os = "macos", windows))'.dependencies]
+starship-battery = "0.12"
+
+# Metered network, read straight from the OS (no extra wrapper crate):
+# Linux: NetworkManager's `Metered` property over D-Bus with zbus (already in the tree).
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { version = "6.2", default-features = false, features = ["default-rt", "proxy"] }
+
+# Windows: WinRT `NetworkInformation` connection cost; the `windows` bindings for WinRT
+# are safe calls, so no `unsafe` in our code. macOS has no entry yet.
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", default-features = false, features = ["std", "Networking_Connectivity"] }
+
+[dev-dependencies]
+tempfile.workspace = true
+tokio = { workspace = true, features = ["test-util"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,45 @@
+[package]
+name = "ndm-engine"
+description = "NDM transfer engine: HTTP driver, segment scheduler, hashing"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+ndm-types.workspace = true
+ndm-store.workspace = true
+ndm-torrent.workspace = true
+ndm-hls.workspace = true
+ndm-publisher.workspace = true
+async-trait.workspace = true
+base64.workspace = true
+backon.workspace = true
+blake3.workspace = true
+bytes.workspace = true
+fs4.workspace = true
+futures.workspace = true
+governor.workspace = true
+hex.workspace = true
+httpdate.workspace = true
+percent-encoding.workspace = true
+reflink-copy.workspace = true
+reqwest.workspace = true
+serde_json.workspace = true
+sha1.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+axum.workspace = true
+ndm-hls = { workspace = true, features = ["synth"] }
+proptest.workspace = true
+ndm-torrent = { workspace = true, features = ["librqbit"] }
+tempfile.workspace = true
+
+[lints]
+workspace = true

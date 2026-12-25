@@ -1,0 +1,10 @@
+---
+source: crates/ndm-view/tests/view.rs
+expression: row_of(llama())
+---
+name: Llama-3.1-70B-Instruct-Q4_K_M.gguf
+secondary: Muted(huggingface.co) Muted( · ) Muted(8 parts) Muted( · ) Muted(6 min left)
+figure: "22.4 of 42.5 GB"  speed: "61 MB/s"
+bar: true [0.12/1.00/This 0.12/1.00/This 0.12/0.64/This 0.12/0.38/This 0.12/0.58/This 0.12/0.30/This 0.12/0.22/This 0.12/0.10/This]
+toggle: Some(Pause)  menu: [Remove, MoveToTrash, DeletePermanently]  fix: None
+label: Llama-3.1-70B-Instruct-Q4_K_M.gguf, huggingface.co · 8 parts · 6 min left, 22.4 of 42.5 GB

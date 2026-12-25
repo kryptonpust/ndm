@@ -1,0 +1,8 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 0e7f60ceebdfa9901bd92049df9cf34b075aec4a1ef3323eaa3f3209ad66a8d3 # shrinks to mut specs = [Spec { lane: 0, web: 104857, up: 104857, target: false, event: Refused, at: 0ns }, Spec { lane: 1, web: 104857, up: 104857, target: true, event: Mute, at: 0ns }, Spec { lane: 0, web: 3250585, up: 4299161, target: false, event: Mute, at: 9.8s }, Spec { lane: 0, web: 104857, up: 104857, target: false, event: None, at: 0ns }], able = Index(13835058055282163712), pieces = 10, delay = 3
+cc b8642c49a272735f3b78b7ef419858e58323a534377d7c4197d3621f6d0a3582 # shrinks to mut specs = [Spec { lane: 1, web: 1468006, up: 104857, target: false, event: WebStalls, at: 3.1s }, Spec { lane: 0, web: 524288, up: 104857, target: true, event: WebStalls, at: 1.2s }, Spec { lane: 0, web: 6501171, up: 104857, target: true, event: None, at: 0ns }, Spec { lane: 1, web: 3460300, up: 838860, target: false, event: None, at: 0ns }], able = Index(9223372036854775808), pieces = 39, delay = 1

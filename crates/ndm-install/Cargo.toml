@@ -1,0 +1,14 @@
+[package]
+name = "ndm-install"
+description = "Putting a verified update in place: what kind of install this is, AppImage replace-and-relaunch, Windows installer, macOS bundle swap. Std only, so the Windows and macOS code can be cross-checked from Linux."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

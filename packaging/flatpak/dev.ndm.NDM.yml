@@ -1,0 +1,51 @@
+# Flatpak manifest for Flathub. NOT built on the development host (no flatpak-builder there);
+# validated for syntax only. Needs, before submission (docs/updater.md "Release checklist"):
+#   - an app id on a domain the project controls (dev.ndm.NDM is a placeholder),
+#   - a release tag + the real repository URL in `sources`,
+#   - cargo-sources.json, generated (never edited) with flatpak-cargo-generator.py from
+#     https://github.com/flatpak/flatpak-builder-tools (MIT): scripts/release/flatpak-sources.sh
+app-id: dev.ndm.NDM
+runtime: org.freedesktop.Platform
+runtime-version: '25.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: ndm-desktop
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Downloads go to the person's Downloads folder; other folders through the file chooser portal.
+  - --filesystem=xdg-download
+  # Tray icon (StatusNotifierItem), desktop notifications.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --talk-name=org.freedesktop.Notifications
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  env:
+    CARGO_HOME: /run/build/ndm/cargo
+modules:
+  - name: ndm
+    buildsystem: simple
+    build-commands:
+      - cargo --offline fetch --manifest-path Cargo.toml --verbose
+      - cargo --offline build --profile dist -p ndm-desktop -p ndm-cli --verbose
+      - install -Dm755 target/dist/ndm-desktop /app/bin/ndm-desktop
+      - install -Dm755 target/dist/ndm /app/bin/ndm
+      # Flatpak wants every exported file named after the app id.
+      - sed -e 's/^Icon=.*/Icon=dev.ndm.NDM/' crates/ndm-desktop/assets/ndm-desktop.desktop > dev.ndm.NDM.desktop
+      - install -Dm644 dev.ndm.NDM.desktop /app/share/applications/dev.ndm.NDM.desktop
+      - sed 's/ndm-desktop.desktop/dev.ndm.NDM.desktop/' packaging/linux/dev.ndm.NDM.metainfo.xml > dev.ndm.NDM.metainfo.xml
+      - install -Dm644 dev.ndm.NDM.metainfo.xml /app/share/metainfo/dev.ndm.NDM.metainfo.xml
+      - install -Dm644 packaging/icons/ndm-512.png /app/share/icons/hicolor/512x512/apps/dev.ndm.NDM.png
+      - install -Dm644 packaging/icons/ndm-256.png /app/share/icons/hicolor/256x256/apps/dev.ndm.NDM.png
+      - install -Dm644 packaging/icons/ndm-128.png /app/share/icons/hicolor/128x128/apps/dev.ndm.NDM.png
+      - install -Dm644 packaging/icons/ndm-48.png /app/share/icons/hicolor/48x48/apps/dev.ndm.NDM.png
+      - install -Dm644 packaging/licences.txt /app/share/licenses/dev.ndm.NDM/LICENSE
+    sources:
+      - type: git
+        url: https://github.com/kryptonpust/ndm.git
+        tag: v0.0.1
+      - cargo-sources.json

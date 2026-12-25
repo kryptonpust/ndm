@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by design/assets/logo/gen.py. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="30" android:translateY="30" android:scaleX="0.48" android:scaleY="0.48">
+        <path android:fillColor="#ededee" android:pathData="M12 8H26A4 4 0 0 1 30 12V88A4 4 0 0 1 26 92H12A4 4 0 0 1 8 88V12A4 4 0 0 1 12 8ZM74 8H88A4 4 0 0 1 92 12V88A4 4 0 0 1 88 92H74A4 4 0 0 1 70 88V12A4 4 0 0 1 74 8Z" />
+        <path android:fillColor="#ededee" android:pathData="M44.8 11.2L60.6 36.2A9 9 0 0 1 62 41V87.6A3.7 3.7 0 0 1 55.2 89.6L39.4 64.6A9 9 0 0 1 38 59.8V13.2A3.7 3.7 0 0 1 44.8 11.2Z" />
+    </group>
+</vector>

@@ -1,0 +1,161 @@
+---
+source: crates/ndm-view/tests/view.rs
+expression: out
+---
+== not checked
+title: debian-13.2.0-amd64-netinst.iso
+subtitle: cdimage.debian.org/debian-cd
+big: ""
+state: ["Done · 11:08"]
+summary: ""
+segments: 0
+pieces: 
+pieces_label: ""
+fact: Size: 754 MB (mono=true)
+fact: Saved to: ~/Downloads/debian-13.2.0-amd64-netinst.iso (mono=true)
+fact: Finished: 11:08 (mono=false)
+fact: Checked by: Not compared with a published checksum (mono=false)
+hash: SHA-256: sha256:9f2c41…7be41a (62 chars)
+hash: BLAKE3: blake3:b3b3b3…b3b3b3 (64 chars)
+check actions: CheckAgain -> Check again
+actions: [ShowInFolder]  menu: [ShowInFolder, Remove, MoveToTrash, DeletePermanently]
+folder: /home/me/Downloads
+
+== signed by the site
+title: debian-13.2.0-amd64-netinst.iso
+subtitle: cdimage.debian.org/debian-cd
+big: ""
+state: ["✓", " Signed by example.org"]
+summary: ""
+segments: 0
+pieces: 
+pieces_label: ""
+fact: Size: 754 MB (mono=true)
+fact: Saved to: ~/Downloads/debian-13.2.0-amd64-netinst.iso (mono=true)
+fact: Finished: 11:08 (mono=false)
+fact: Checked by: The manifest example.org signed (mono=false)
+hash: SHA-256: sha256:9f2c41…7be41a (62 chars)
+hash: BLAKE3: blake3:b3b3b3…b3b3b3 (64 chars)
+publisher: Ok(✓) Normal( Signed by example.org. The file matches what that site signed with its own key.)
+check actions: CheckAgain -> Check again
+actions: [ShowInFolder]  menu: [ShowInFolder, Remove, MoveToTrash, DeletePermanently]
+folder: /home/me/Downloads
+
+== matches a published sha-256
+title: debian-13.2.0-amd64-netinst.iso
+subtitle: cdimage.debian.org/debian-cd
+big: ""
+state: ["✓", " Matches published checksum"]
+summary: ""
+segments: 0
+pieces: 
+pieces_label: ""
+fact: Size: 754 MB (mono=true)
+fact: Saved to: ~/Downloads/debian-13.2.0-amd64-netinst.iso (mono=true)
+fact: Finished: 11:08 (mono=false)
+fact: Checked by: The SHA-256 published on example.org (mono=false)
+hash: SHA-256: sha256:9f2c41…7be41a (62 chars)
+hash: BLAKE3: blake3:b3b3b3…b3b3b3 (64 chars)
+publisher: Ok(✓) Normal( Matches the SHA-256 published next to it on example.org.)
+check actions: CheckAgain -> Check again
+actions: [ShowInFolder]  menu: [ShowInFolder, Remove, MoveToTrash, DeletePermanently]
+folder: /home/me/Downloads
+
+== matches a published sha-512
+title: debian-13.2.0-amd64-netinst.iso
+subtitle: cdimage.debian.org/debian-cd
+big: ""
+state: ["✓", " Matches published checksum"]
+summary: ""
+segments: 0
+pieces: 
+pieces_label: ""
+fact: Size: 754 MB (mono=true)
+fact: Saved to: ~/Downloads/debian-13.2.0-amd64-netinst.iso (mono=true)
+fact: Finished: 11:08 (mono=false)
+fact: Checked by: The SHA-512 published on example.org (mono=false)
+hash: SHA-256: sha256:9f2c41…7be41a (62 chars)
+hash: BLAKE3: blake3:b3b3b3…b3b3b3 (64 chars)
+publisher: Ok(✓) Normal( Matches the SHA-512 published next to it on example.org.)
+check actions: CheckAgain -> Check again
+actions: [ShowInFolder]  menu: [ShowInFolder, Remove, MoveToTrash, DeletePermanently]
+folder: /home/me/Downloads
+
+== mismatch
+title: debian-13.2.0-amd64-netinst.iso
+subtitle: cdimage.debian.org/debian-cd
+big: ""
+state: ["Done · 11:08"]
+summary: ""
+segments: 0
+pieces: 
+pieces_label: ""
+fact: Size: 754 MB (mono=true)
+fact: Saved to: ~/Downloads/debian-13.2.0-amd64-netinst.iso (mono=true)
+fact: Finished: 11:08 (mono=false)
+fact: Checked by: Not compared with a published checksum (mono=false)
+hash: SHA-256: sha256:9f2c41…7be41a (62 chars)
+hash: BLAKE3: blake3:b3b3b3…b3b3b3 (64 chars)
+publisher: Danger(This file doesn't match what example.org published. Don't open it; download it again from example.org.)
+check actions: CheckAgain -> Check again
+actions: [ShowInFolder]  menu: [ShowInFolder, Remove, MoveToTrash, DeletePermanently]
+folder: /home/me/Downloads
+
+== key changed
+title: debian-13.2.0-amd64-netinst.iso
+subtitle: cdimage.debian.org/debian-cd
+big: ""
+state: ["Done · 11:08"]
+summary: ""
+segments: 0
+pieces: 
+pieces_label: ""
+fact: Size: 754 MB (mono=true)
+fact: Saved to: ~/Downloads/debian-13.2.0-amd64-netinst.iso (mono=true)
+fact: Finished: 11:08 (mono=false)
+fact: Checked by: Not compared with a published checksum (mono=false)
+hash: SHA-256: sha256:9f2c41…7be41a (62 chars)
+hash: BLAKE3: blake3:b3b3b3…b3b3b3 (64 chars)
+publisher: Normal(example.org's signing key changed without a handover; NDM didn't trust the new key.)
+check actions: TrustNewKey("k1-0123456789abcdef") -> Trust the new key, CheckAgain -> Check again
+actions: [ShowInFolder]  menu: [ShowInFolder, Remove, MoveToTrash, DeletePermanently]
+folder: /home/me/Downloads
+
+== check failed
+title: debian-13.2.0-amd64-netinst.iso
+subtitle: cdimage.debian.org/debian-cd
+big: ""
+state: ["Done · 11:08"]
+summary: ""
+segments: 0
+pieces: 
+pieces_label: ""
+fact: Size: 754 MB (mono=true)
+fact: Saved to: ~/Downloads/debian-13.2.0-amd64-netinst.iso (mono=true)
+fact: Finished: 11:08 (mono=false)
+fact: Checked by: Not compared with a published checksum (mono=false)
+hash: SHA-256: sha256:9f2c41…7be41a (62 chars)
+hash: BLAKE3: blake3:b3b3b3…b3b3b3 (64 chars)
+publisher: Muted(Couldn't check this file with example.org (its manifest was rejected: it expired). This says nothing about the file; use "Check again" to try once more.)
+check actions: CheckAgain -> Check again
+actions: [ShowInFolder]  menu: [ShowInFolder, Remove, MoveToTrash, DeletePermanently]
+folder: /home/me/Downloads
+
+== checked, nothing found
+title: debian-13.2.0-amd64-netinst.iso
+subtitle: cdimage.debian.org/debian-cd
+big: ""
+state: ["Done · 11:08"]
+summary: ""
+segments: 0
+pieces: 
+pieces_label: ""
+fact: Size: 754 MB (mono=true)
+fact: Saved to: ~/Downloads/debian-13.2.0-amd64-netinst.iso (mono=true)
+fact: Finished: 11:08 (mono=false)
+fact: Checked by: Not compared with a published checksum (mono=false)
+hash: SHA-256: sha256:9f2c41…7be41a (62 chars)
+hash: BLAKE3: blake3:b3b3b3…b3b3b3 (64 chars)
+check actions: CheckAgain -> Check again
+actions: [ShowInFolder]  menu: [ShowInFolder, Remove, MoveToTrash, DeletePermanently]
+folder: /home/me/Downloads

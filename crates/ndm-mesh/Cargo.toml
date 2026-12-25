@@ -1,0 +1,41 @@
+[package]
+name = "ndm-mesh"
+description = "NDM Mesh: a person's own devices as one private group (pairing, signed membership, remote downloads, file pull) over post-quantum QUIC"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+ndm-types.workspace = true
+ndm-proto.workspace = true
+ndm-store.workspace = true
+ndm-engine.workspace = true
+ndm-publisher.workspace = true
+async-trait.workspace = true
+base64.workspace = true
+blake3.workspace = true
+bytes.workspace = true
+ed25519-dalek.workspace = true
+fs4.workspace = true
+futures.workspace = true
+getrandom.workspace = true
+governor.workspace = true
+hex.workspace = true
+iroh.workspace = true
+iroh-mdns-address-lookup.workspace = true
+rustls.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["io-util"] }
+url.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

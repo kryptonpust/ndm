@@ -1,0 +1,27 @@
+---
+source: crates/ndm-view/tests/view.rs
+expression: render_details(&d)
+---
+title: Open Textbooks
+subtitle: BitTorrent
+big: "74%"
+state: ["2 min left"]
+summary: ""
+segments: 5
+pieces: ###################################################################################################~~~~~~~~~~~~~........................................................
+pieces_label: "74% downloaded"
+fact: Speed: 3.2 MB/s (mono=true)
+fact: Peers: 12 (3 with everything) (mono=false)
+fact: Upload: 120 kB/s (mono=true)
+fact: Downloaded: 1.2 of 1.6 GB (mono=true)
+fact: Time left: About 2 minutes (mono=false)
+fact: Saved to: ~/models (mono=true)
+fact: Info hash: c12fe1c0…67a88a (mono=true)
+files: 5 of 6 files selected · 1.6 GB (button: Some("Choose files…"), more: "")
+file: [ ] #0 algebra.pdf | 400 MB | "100%" | 1.00
+file: [ ] #1 calculus.pdf | 300 MB | "100%" | 1.00
+file: [ ] #5 README.txt | 50.0 MB | "100%" | 1.00
+file: [ ] #2 mechanics.pdf | 500 MB | "80%" | 0.80
+file: [ ] #3 optics.pdf | 400 MB | "20%" | 0.20
+actions: [Pause, Cancel]  menu: [Remove, MoveToTrash, DeletePermanently]
+folder: /home/me/models

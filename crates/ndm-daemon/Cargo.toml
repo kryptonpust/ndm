@@ -1,0 +1,43 @@
+[package]
+name = "ndm-daemon"
+description = "The NDM daemon: owns the engine, store lock and local API; per-user service install"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+ndm-types.workspace = true
+ndm-store.workspace = true
+ndm-engine.workspace = true
+ndm-proto.workspace = true
+ndm-api.workspace = true
+ndm-automation.workspace = true
+ndm-mesh.workspace = true
+ndm-together.workspace = true
+ndm-torrent = { workspace = true, features = ["librqbit"] }
+anyhow.workspace = true
+service-manager.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+tracing-appender.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+ndm-publisher.workspace = true
+blake3.workspace = true
+url.workspace = true
+axum.workspace = true
+futures.workspace = true
+hex.workspace = true
+bytes.workspace = true
+http-body-util.workspace = true
+hyper.workspace = true
+hyper-util.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,44 @@
+[package]
+name = "ndm-api"
+description = "NDM local API: axum router, SSE event stream, token auth, job service"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+ndm-types = { workspace = true, features = ["openapi"] }
+ndm-store.workspace = true
+ndm-engine.workspace = true
+ndm-proto.workspace = true
+ndm-torrent.workspace = true
+ndm-view.workspace = true
+ndm-automation.workspace = true
+ndm-mesh.workspace = true
+base64.workspace = true
+async-stream = "0.3"
+async-trait.workspace = true
+directories.workspace = true
+axum.workspace = true
+futures.workspace = true
+getrandom.workspace = true
+hex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+utoipa.workspace = true
+
+# Does not build for Android, which has no trash for files.
+[target.'cfg(not(target_os = "android"))'.dependencies]
+trash = "5"
+
+[dev-dependencies]
+ndm-torrent = { workspace = true, features = ["librqbit"] }
+tempfile.workspace = true
+
+[lints]
+workspace = true

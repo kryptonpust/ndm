@@ -1,0 +1,31 @@
+## Updates (ndm-update): states in words. Kept in its own file; joined with ndm.ftl at build time.
+
+update-title = Updates
+update-auto = Check for updates automatically
+update-auto-help = NDM asks once a day whether a new version exists. The request carries only the NDM version number.
+update-channel = Release channel
+update-channel-stable = Stable
+update-channel-beta = Beta (earlier builds)
+update-check-now = Check for updates
+update-never-checked = NDM hasn't checked for updates yet.
+update-checking = Checking for updates…
+update-up-to-date = You're up to date.
+update-available = NDM { $version } is available.
+update-available-package = NDM { $version } is available. { $who } will install it.
+update-available-manual = NDM { $version } is available. Download it from the NDM website.
+update-available-nobuild = NDM { $version } is out, but not yet for this computer.
+update-install = Download and install
+update-downloading = Downloading NDM { $version }… { $percent }%
+update-ready = NDM { $version } is ready. Restart to update.
+update-restart = Restart to update
+update-notes = What's new
+update-installer-started = NDM { $version } is being installed. NDM will start again when it is done.
+update-failed-signature = The update didn't pass its signature check, so it wasn't installed.
+update-failed-hash = The downloaded update didn't match what was announced, so it wasn't installed.
+update-failed-network = Couldn't reach the update server. Try again later.
+update-failed-expired = The update information is out of date. Try again later.
+update-failed-downgrade = The update information is older than one NDM already saw, so it was ignored.
+update-failed-malformed = The update information wasn't in the expected form, so it was ignored.
+update-failed-install = The update couldn't be installed. Your current version still works.
+update-failed-not-configured = Updates aren't set up in this build of NDM.
+update-failed-other = Something went wrong with the update. Your current version still works.

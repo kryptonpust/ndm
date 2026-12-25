@@ -1,0 +1,77 @@
+# cargo-packager configuration (https://github.com/crabnebula-dev/cargo-packager, MIT/Apache-2.0).
+# Used by scripts/release/build.sh. Keys are camelCase (cargo-packager's schema).
+#
+# Formats built and tested on Linux: deb. AppImage is assembled by scripts/release/appimage.sh
+# (see docs/updater.md: cargo-packager's own AppImage step downloads unpinned binaries).
+# Configured but NOT built here (need Windows / macOS hosts and certificates): nsis, wix (MSI), dmg.
+
+name = "ndm"
+productName = "NDM"
+# Reverse-DNS app id. PLACEHOLDER: needs a domain the project controls (Flathub checks it).
+identifier = "dev.ndm.NDM"
+version = "0.0.1" # build.sh checks this equals the workspace version
+description = "Download manager for large files, with verified publishers"
+longDescription = "NDM splits downloads into parts, resumes them after interruptions, downloads BitTorrent and magnet links, and checks the finished file, against the publisher's signed list when there is one. Includes the `ndm` command line and the background daemon."
+authors = ["The NDM authors"]
+publisher = "The NDM authors"
+category = "Utility"   # macOS: public.app-category.utilities (Linux categories come from the .desktop file)
+licenseFile = "LICENSE"
+copyright = "Copyright (C) 2026 The NDM authors. GPL-3.0-only."
+
+# Both binaries go in every package: the app starts the daemon (`ndm daemon`) from its sibling `ndm`.
+binariesDir = "target/dist"
+binaries = [
+  { path = "ndm-desktop", main = true },
+  { path = "ndm" },
+]
+outDir = "dist"
+
+icons = [
+  "packaging/icons/ndm-16.png",
+  "packaging/icons/ndm-32.png",
+  "packaging/icons/ndm-48.png",
+  "packaging/icons/ndm-64.png",
+  "packaging/icons/ndm-128.png",
+  "packaging/icons/ndm-256.png",
+  "packaging/icons/ndm-512.png",
+  "packaging/icons/ndm.ico",
+  "packaging/icons/ndm.icns",
+]
+
+[deb]
+section = "net"
+# The GUI loads these at run time (X11/Wayland, fonts, Vulkan/GL); see docs/updater.md.
+depends = [
+  "libc6",
+  "libxcb1",
+  "libxkbcommon0",
+  "libxkbcommon-x11-0",
+  "libfontconfig1",
+  "libwayland-client0",
+  "libvulkan1",
+]
+# One desktop file for every Linux package: the app's own (so MimeType etc. stay in one place).
+desktopTemplate = "crates/ndm-desktop/assets/ndm-desktop.desktop"
+
+[deb.files]
+"packaging/linux/dev.ndm.NDM.metainfo.xml" = "usr/share/metainfo/dev.ndm.NDM.metainfo.xml"
+"packaging/OFL-Geist.txt" = "usr/share/doc/ndm/OFL-Geist.txt"
+"packaging/licences.txt" = "usr/share/doc/ndm/copyright"
+
+# ---- Windows (not built here) ----
+# Code signing (Authenticode): set `certificateThumbprint` (+ `timestampUrl`, `tsp = true`) or
+# `signCommand = "signtool sign ... %1"` in the release environment, never in this file.
+[windows]
+digestAlgorithm = "sha256"
+
+[nsis]
+installMode = "currentUser"          # per-user install: the updater needs no administrator rights
+compression = "lzma"
+
+# ---- macOS (not built here) ----
+# Developer ID signing: `signingIdentity` (a keychain identity) or APPLE_CERTIFICATE (base64 .p12)
+# + APPLE_CERTIFICATE_PASSWORD in the environment. Notarisation: APPLE_ID + APPLE_PASSWORD
+# (app-specific) + APPLE_TEAM_ID, or APPLE_API_ISSUER + APPLE_API_KEY + APPLE_API_KEY_PATH.
+# (CARGO_PACKAGER_SIGN_PRIVATE_KEY is cargo-packager's own minisign updater key: not used, see docs/updater.md.)
+[macos]
+minimumSystemVersion = "12.0"

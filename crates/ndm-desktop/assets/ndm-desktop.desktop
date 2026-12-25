@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=NDM
+GenericName=Download manager
+Comment=Downloads that people and agents can trust
+Exec=ndm-desktop -- %U
+Icon=ndm-desktop
+Terminal=false
+Categories=Network;FileTransfer;
+StartupWMClass=ndm-desktop
+MimeType=x-scheme-handler/ndm;x-scheme-handler/magnet;application/x-bittorrent;

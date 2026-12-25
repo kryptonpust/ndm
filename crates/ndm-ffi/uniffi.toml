@@ -1,0 +1,4 @@
+[bindings.kotlin]
+package_name = "dev.ndm.core"
+cdylib_name = "ndm_ffi"
+generate_immutable_records = true

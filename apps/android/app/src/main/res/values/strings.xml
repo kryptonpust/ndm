@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only what Android itself shows. The app's own words come from ndm-view (crates/ndm-ffi). -->
+<resources>
+    <string name="app_name" translatable="false">NDM</string>
+    <string name="share_label">Download with NDM</string>
+    <string name="tile_label">Downloads</string>
+</resources>

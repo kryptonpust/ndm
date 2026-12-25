@@ -1,0 +1,10 @@
+---
+source: crates/ndm-view/tests/view.rs
+expression: render_row(&vm)
+---
+name: Open Textbooks
+secondary: Muted(12 peers) Muted( · ) Muted(3 of 5 files done) Muted( · ) Muted(2 min left)
+figure: "1.2 of 1.6 GB"  speed: "3.2 MB/s"
+bar: true [0.24/1.00/This 0.18/1.00/This 0.30/0.80/This 0.24/0.20/This 0.03/1.00/This]
+toggle: Some(Pause)  menu: [Remove, MoveToTrash, DeletePermanently]  fix: None
+label: Open Textbooks, 12 peers · 3 of 5 files done · 2 min left, 1.2 of 1.6 GB

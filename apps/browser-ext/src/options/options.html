@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NDM settings</title>
+  <link rel="stylesheet" href="../ui.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <h1>NDM for your browser</h1>
+    <p class="secondary">Changes are saved as you make them.</p>
+    <p id="saved" class="secondary" role="status" aria-live="polite"></p>
+
+    <form id="form">
+      <fieldset>
+        <legend>Which downloads go to NDM</legend>
+        <label class="choice"><input type="radio" name="mode" value="large"> Large downloads only</label>
+        <label class="choice"><input type="radio" name="mode" value="always"> Every download</label>
+        <label class="choice"><input type="radio" name="mode" value="ask"> Ask me about large downloads</label>
+        <label class="choice"><input type="radio" name="mode" value="never"> None: the browser keeps them all</label>
+        <p class="threshold">
+          <label for="threshold">Large means at least</label>
+          <input id="threshold" type="number" min="0" step="1" inputmode="numeric"> <span>MB</span>
+        </p>
+        <p class="secondary">NDM resumes interrupted downloads, checks them, and keeps a receipt. Small files are quicker in the browser.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Sites the browser keeps</legend>
+        <label for="excluded" class="secondary">One site per line. A site covers its subdomains, so <span class="code">example.com</span> also covers <span class="code">files.example.com</span>.</label>
+        <textarea id="excluded" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      </fieldset>
+
+      <fieldset>
+        <legend>Videos on pages</legend>
+        <label class="choice"><input type="checkbox" id="find-videos"> Find videos on pages</label>
+        <p class="secondary">NDM watches which addresses your tabs ask for, to list the videos on a page; it changes nothing and forgets them when you leave the page.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Cookies</legend>
+        <label class="choice"><input type="checkbox" id="cookies"> Share a site's cookies with NDM when a download needs you to be signed in</label>
+        <p class="secondary">Cookies go only to NDM on this computer, only for the site the download comes from, and only for sites you allow below. NDM does not store them after the download and the extension never keeps them.</p>
+        <p class="allow">
+          <label for="site">Allow a site</label>
+          <input id="site" type="text" placeholder="example.com" spellcheck="false" autocapitalize="off">
+          <button id="allow" type="button">Allow</button>
+        </p>
+        <ul id="allowed" class="allowed" aria-label="Sites allowed to share cookies"></ul>
+        <p id="none-allowed" class="secondary">No sites allowed yet.</p>
+      </fieldset>
+    </form>
+  </main>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

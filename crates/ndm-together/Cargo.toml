@@ -1,0 +1,39 @@
+[package]
+name = "ndm-together"
+description = "NDM: downloading one file with all of a person's devices (engine, mesh and swarm put together)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+ndm-engine.workspace = true
+ndm-mesh.workspace = true
+ndm-proto.workspace = true
+ndm-swarm.workspace = true
+ndm-torrent = { workspace = true, features = ["librqbit"] }
+ndm-types.workspace = true
+async-trait.workspace = true
+base64.workspace = true
+blake3.workspace = true
+bytes.workspace = true
+fs4.workspace = true
+futures.workspace = true
+getrandom.workspace = true
+hex.workspace = true
+netdev.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tokio-util = { workspace = true, features = ["rt"] }
+tracing.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+ndm-store.workspace = true
+axum.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["test-util"] }
+
+[lints]
+workspace = true

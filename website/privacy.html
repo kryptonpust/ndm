@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NDM privacy policy</title>
+<meta name="description" content="What NDM, the Naive Download Manager, stores, what it sends, and to whom.">
+<link rel="icon" href="icon.svg">
+<style>
+@font-face{font-family:Geist;src:url(Geist-Regular.ttf);font-weight:400;font-display:swap}
+@font-face{font-family:Geist;src:url(Geist-SemiBold.ttf);font-weight:600;font-display:swap}
+:root{color-scheme:light dark;--page:#fff;--ink:#16181d;--muted:#5b616e;--line:#dfe2e8;--link:#1f5fd0}
+@media(prefers-color-scheme:dark){:root{--page:#101216;--ink:#eceef2;--muted:#a2a8b4;--line:#2b2f38;--link:#8ab4ff}}
+*{box-sizing:border-box;margin:0}
+body{background:var(--page);color:var(--ink);font:400 17px/1.6 Geist,system-ui,sans-serif}
+main{max-width:42em;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:34px;line-height:1.2;margin:28px 0 8px}
+h2{font-size:21px;line-height:1.3;margin:40px 0 10px}
+p,li{overflow-wrap:anywhere}
+p+p,ul+p{margin-top:12px}
+ul{padding-left:1.2em;margin-top:10px}
+li+li{margin-top:8px}
+a{color:var(--link)}
+.muted{color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<a href="index.html">NDM</a>
+<h1>Privacy policy</h1>
+<p class="muted">For NDM, the Naive Download Manager: the Android app, the Linux app and the browser extension. Last changed on 25 December 2026.</p>
+
+<p>NDM has no accounts and no analytics, and no server of its own sees your downloads. Its developer, nafiul, receives nothing about you or your downloads. To do its work, NDM connects to the sites you choose, and those can see what any site can see. The rest of this page says what is stored, and who sees what.</p>
+
+<h2>What is stored on your device</h2>
+<ul>
+<li>Your list of downloads: links, file names, sizes, folders, times, and the logins or cookies a download needs.</li>
+<li>Your settings, and the names and keys of the devices you connected.</li>
+<li>Unfinished files: in the app's own storage on Android, and in the folder you chose on Linux. Finished files go to the folder you chose.</li>
+<li>On Linux, a log for finding faults, kept for 14 days. It can name the sites you downloaded from.</li>
+<li>The browser extension keeps the page address and site of your last 100 downloads for up to 30 days, but nothing from private windows.</li>
+</ul>
+<p>This stays on your device. The Android app leaves it out of Android's backups. Logins and cookies are erased when a download finishes or you delete it. When you delete a download from the list, NDM erases its link too; the browser extension forgets it the next time it asks NDM about that download, or after 30 days. Uninstalling the Android app or clearing its data erases everything except finished files.</p>
+
+<h2>Who sees something when you use NDM</h2>
+<ul>
+<li><b>Sites you download from</b> see your IP address, the link, usually the page or site it was on, the name of the program (NDM or your browser), and any login or cookies you use there. After a download, NDM may ask the same site for its published checksums, without your login or cookies. You can turn this off in Settings.</li>
+<li><b>Torrents</b> work by exchanging pieces with other people. They, the torrent's trackers and the public network used to find people can see your IP address and which torrent you're downloading. NDM leaves the torrent when the download finishes, unless you change that in the Linux app.</li>
+<li><b>Your own devices</b>, once you connect them, can see each other's downloads, start and pause them, and copy finished files, as far as you allow each device. They talk encrypted, and directly unless you set up a relay yourself on Linux. While devices are connected, NDM announces itself on each network you join so they can find each other. Others on that network can see that announcement, which stays the same from network to network.</li>
+<li><b>The Android app's browser</b> loads the pages you open, so those sites see what they would see from any browser, and usually also your phone's model and that the page is open in an app. Words you search for go to DuckDuckGo, or to Google if you choose it. Closing the page erases its cookies, logins and history. If Android ends the app first, they are erased the next time NDM starts. A login passed on to a download stays with it until it finishes or you delete it.</li>
+<li><b>Android's web view</b>, the part made by Google that shows the pages, may check addresses with Google's Safe Browsing to warn of dangerous sites. NDM turns off its usage reports to Google. See <a href="https://policies.google.com/privacy">Google's privacy policy</a>.</li>
+<li><b>AI agents</b> you connect on Linux see the downloads they asked for. What an agent sees also goes to the company that runs it.</li>
+<li><b>Updates:</b> versions of the Linux app that can update themselves ask for a new version about once a day. The site that holds the updates sees your IP address and your version of NDM. You can turn this off in Settings.</li>
+</ul>
+
+<h2>Ads</h2>
+<p>The Linux app, the browser extension and the Android app from Google Play show no ads and contain no ad software.</p>
+<p>The Android app built from the public source code shows one ad from Google AdMob, unless ads are turned off when it is built. That version sends Google your IP address and technical details about your device and how the ad was shown. NDM asks for ads that aren't personalised, removes access to your advertising ID, and doesn't tell Google about your downloads. Google's software also contacts Google to find out whether you must be asked first, and asks you where the law requires it. See <a href="https://policies.google.com/technologies/partner-sites">how Google uses data from apps that use its services</a>.</p>
+<p>If the Google Play version ever gets ads, this page will say so before they arrive.</p>
+
+<h2>What the Android app may ask for</h2>
+<ul>
+<li><b>Camera:</b> only to scan the code that connects a device. The picture is read on the phone and not kept. You can paste the code instead.</li>
+<li><b>Notifications:</b> to show how downloads are going.</li>
+<li><b>Display over other apps:</b> only if you turn on progress over other apps. NDM can't see what those apps show.</li>
+</ul>
+
+<h2>Google Play</h2>
+<p>If you install NDM from Google Play, Google handles the installation and may give the developer totals and crash reports, depending on your phone's settings. They don't include your downloads.</p>
+
+<h2>Children</h2>
+<p>NDM isn't made for children, and it doesn't knowingly collect anything about them.</p>
+
+<h2>Questions and changes</h2>
+<p>Write to nafiul at <a href="mailto:nafiulfatta@gmail.com">nafiulfatta@gmail.com</a>, or ask on <a href="https://github.com/kryptonpust/ndm/issues">GitHub</a>, where everyone can read it. Changes to this policy appear on this page with a new date, and the <a href="https://github.com/kryptonpust/ndm/commits/main/website/privacy.html">earlier versions</a> stay readable.</p>
+</main>
+</body>
+</html>

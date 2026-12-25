@@ -1,0 +1,25 @@
+[package]
+name = "ndm-view"
+description = "Presentation logic shared by the NDM apps: job list model, row and details view-models, add-download form, strings. No UI types, no I/O, no async runtime."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[features]
+default = ["wire"]
+# Conversions from the daemon's wire types (`ndm-proto`). The Android build
+# feeds `ndm-view` from the in-process engine instead and turns this off.
+wire = ["dep:ndm-proto"]
+
+[dependencies]
+ndm-proto = { workspace = true, optional = true }
+ndm-types = { workspace = true }
+fluent-bundle = "0.16"
+unic-langid = "0.9"
+
+[dev-dependencies]
+insta = "1"
+
+[lints]
+workspace = true

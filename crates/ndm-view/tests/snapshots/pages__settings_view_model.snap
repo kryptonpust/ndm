@@ -1,0 +1,175 @@
+---
+source: crates/ndm-view/tests/pages.rs
+expression: vm
+---
+SettingsVm {
+    title: "Settings",
+    general_title: "General",
+    general: [
+        ToggleVm {
+            id: "login",
+            label: "Start NDM when I sign in",
+            help: Some(
+                "NDM starts hidden in the tray and the download service starts with it.",
+            ),
+            on: false,
+            enabled: true,
+        },
+        ToggleVm {
+            id: "tray",
+            label: "Show the tray icon",
+            help: Some(
+                "Takes effect the next time NDM starts.",
+            ),
+            on: true,
+            enabled: true,
+        },
+        ToggleVm {
+            id: "hidden",
+            label: "Start hidden",
+            help: Some(
+                "Open in the tray without a window. Needs the tray icon.",
+            ),
+            on: false,
+            enabled: true,
+        },
+        ToggleVm {
+            id: "ask",
+            label: "Ask before adding links",
+            help: Some(
+                "A magnet link, ndm: link or .torrent file opens the add dialog first. Turn this off and they are added at once to your download folder.",
+            ),
+            on: true,
+            enabled: true,
+        },
+    ],
+    downloads_title: "Downloads",
+    folder_label: "Save in",
+    folder_value: "/home/me/Downloads",
+    folder_button: "Choose folder",
+    max_label: "Downloads at the same time",
+    connections_label: "Connections per download",
+    speed_label: "Speed limit, MB/s",
+    speed_help: "Leave empty for no limit. A download window can lower it while it is open.",
+    max_text: "4",
+    connections_text: "8",
+    speed_text: "2.5",
+    checks: [
+        ToggleVm {
+            id: "check-site",
+            label: "Check site signatures",
+            help: Some(
+                "After a download, read the site's signed file list, if it has one. NDM remembers the site's key the first time.",
+            ),
+            on: true,
+            enabled: true,
+        },
+        ToggleVm {
+            id: "check-sums",
+            label: "Check published checksum files",
+            help: Some(
+                "Look for SHA256SUMS and similar files next to the download.",
+            ),
+            on: false,
+            enabled: true,
+        },
+        ToggleVm {
+            id: "check-hash",
+            label: "Compute checksums for every download",
+            help: Some(
+                "Works out the SHA-256 and BLAKE3 of each file, and lets NDM reuse files you already have. Large downloads take longer to finish.",
+            ),
+            on: false,
+            enabled: true,
+        },
+    ],
+    torrents_title: "Torrents",
+    seed_help: "By default a torrent leaves the swarm when it finishes. Seeding shares your connection with strangers, so it stays off until you choose it.",
+    seed_mode: Ratio,
+    seed_labels: [
+        "Stop when finished",
+        "Share until a ratio of",
+        "Share for a while",
+    ],
+    seed_value_text: "1.5",
+    seed_value_label: "Ratio",
+    upload_label: "Upload limit, MB/s",
+    upload_text: "",
+    port_note: "NDM picks a port by itself and does not ask your router to open one. Torrents still connect out; fewer peers can reach you.",
+    automation_title: "Automation",
+    automation_text: "Schedules, download windows, conditions and watched folders have their own page.",
+    automation_button: "Open Automation",
+    browser_title: "Browser extension",
+    browser_help: "The extension hands downloads to NDM. Installing lets your browser start NDM's helper program; it writes one small file for each browser and changes nothing else.",
+    browsers: [
+        BrowserRowVm {
+            key: "chrome",
+            name: "Chrome",
+            status: "Installed",
+            installed: true,
+            button: "Remove",
+        },
+        BrowserRowVm {
+            key: "firefox",
+            name: "Firefox",
+            status: "Not installed",
+            installed: false,
+            button: "Install",
+        },
+        BrowserRowVm {
+            key: "edge",
+            name: "Edge",
+            status: "Not installed (this browser was not found)",
+            installed: false,
+            button: "Install",
+        },
+    ],
+    browsers_loading: None,
+    links_title: "Links",
+    links_help: "Make NDM open magnet links, ndm: links and .torrent files. Nothing changes until you press the button.",
+    links_status: "Magnet links open with firefox.desktop now.",
+    links_button: "Make NDM the default for magnet links and .torrent files",
+    links_button_enabled: true,
+    updates: UpdatesVm {
+        title: "Updates",
+        status: "You're up to date.",
+        tone: Muted,
+        set_up: true,
+        auto: Some(
+            ToggleVm {
+                id: "update-auto",
+                label: "Check for updates automatically",
+                help: Some(
+                    "NDM asks once a day whether a new version exists. The request carries only the NDM version number.",
+                ),
+                on: true,
+                enabled: true,
+            },
+        ),
+        channel_label: "Release channel",
+        channels: [
+            ChannelVm {
+                id: "stable",
+                label: "Stable",
+                selected: true,
+            },
+            ChannelVm {
+                id: "beta",
+                label: "Beta (earlier builds)",
+                selected: false,
+            },
+        ],
+        check_label: "Check now",
+        check_enabled: true,
+        action: None,
+    },
+    about: AboutVm {
+        title: "About",
+        version_line: "Naive Download Manager (NDM) 0.0.1",
+        licences_label: "Licences",
+        licence: "GPL-3.0",
+        data_label: "Data folder",
+        data_dir: "/home/me/.local/share/ndm",
+        data_button: "Open folder",
+    },
+}

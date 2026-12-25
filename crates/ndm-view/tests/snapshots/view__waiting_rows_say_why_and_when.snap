@@ -1,0 +1,75 @@
+---
+source: crates/ndm-view/tests/view.rs
+expression: out
+---
+--- unmetered network
+name: new-thing.zip
+secondary: Muted(example.com) Muted( · ) Warn(Waiting for an unmetered network)
+figure: ""  speed: ""
+bar: true [1.00/0.00/Waiting]
+toggle: Some(Resume)  menu: [Remove, MoveToTrash, DeletePermanently]  fix: None
+label: new-thing.zip, example.com · Waiting for an unmetered network
+
+--- power
+name: new-thing.zip
+secondary: Muted(example.com) Muted( · ) Warn(Waiting for power)
+figure: ""  speed: ""
+bar: true [1.00/0.00/Waiting]
+toggle: Some(Resume)  menu: [Remove, MoveToTrash, DeletePermanently]  fix: None
+label: new-thing.zip, example.com · Waiting for power
+
+--- start today
+name: new-thing.zip
+secondary: Muted(example.com) Muted( · ) Muted(Starts at 23:15)
+figure: ""  speed: ""
+bar: true [1.00/0.00/Waiting]
+toggle: Some(Resume)  menu: [Remove, MoveToTrash, DeletePermanently]  fix: None
+label: new-thing.zip, example.com · Starts at 23:15
+
+--- start tomorrow
+name: new-thing.zip
+secondary: Muted(example.com) Muted( · ) Muted(Starts tomorrow at 01:00)
+figure: ""  speed: ""
+bar: true [1.00/0.00/Waiting]
+toggle: Some(Resume)  menu: [Remove, MoveToTrash, DeletePermanently]  fix: None
+label: new-thing.zip, example.com · Starts tomorrow at 01:00
+
+--- start later
+name: new-thing.zip
+secondary: Muted(example.com) Muted( · ) Muted(Starts 23 Dec at 01:00)
+figure: ""  speed: ""
+bar: true [1.00/0.00/Waiting]
+toggle: Some(Resume)  menu: [Remove, MoveToTrash, DeletePermanently]  fix: None
+label: new-thing.zip, example.com · Starts 23 Dec at 01:00
+
+--- window tomorrow
+name: new-thing.zip
+secondary: Muted(example.com) Muted( · ) Muted(Waiting for the download window. It opens tomorrow at 01:00)
+figure: ""  speed: ""
+bar: true [1.00/0.00/Waiting]
+toggle: Some(Resume)  menu: [Remove, MoveToTrash, DeletePermanently]  fix: None
+label: new-thing.zip, example.com · Waiting for the download window. It opens tomorrow at 01:00
+
+--- window today
+name: new-thing.zip
+secondary: Muted(example.com) Muted( · ) Muted(Waiting for the download window. It opens at 22:30)
+figure: ""  speed: ""
+bar: true [1.00/0.00/Waiting]
+toggle: Some(Resume)  menu: [Remove, MoveToTrash, DeletePermanently]  fix: None
+label: new-thing.zip, example.com · Waiting for the download window. It opens at 22:30
+
+--- disk
+name: new-thing.zip
+secondary: Muted(example.com) Muted( · ) Warn(Waiting for disk space. Free some space and it continues.)
+figure: ""  speed: ""
+bar: true [1.00/0.00/Waiting]
+toggle: Some(Resume)  menu: [Remove, MoveToTrash, DeletePermanently]  fix: None
+label: new-thing.zip, example.com · Waiting for disk space. Free some space and it continues.
+
+--- something else
+name: new-thing.zip
+secondary: Muted(example.com) Muted( · ) Warn(Waiting: odd_reason)
+figure: ""  speed: ""
+bar: true [1.00/0.00/Waiting]
+toggle: Some(Resume)  menu: [Remove, MoveToTrash, DeletePermanently]  fix: None
+label: new-thing.zip, example.com · Waiting: odd_reason

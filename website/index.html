@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NDM: start a download on any of your devices</title>
+<meta name="description" content="A free, open-source download manager for all your devices. Start a download on your server from your laptop or phone, or let your AI agent do it.">
+<meta property="og:title" content="NDM: start it here, download it there">
+<meta property="og:description" content="A free, open-source download manager for all your devices, and for your AI agent.">
+<meta property="og:image" content="https://kryptonpust.github.io/ndm/devices-light.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:Geist;src:url(Geist-Regular.ttf);font-weight:400;font-display:swap}
+@font-face{font-family:Geist;src:url(Geist-Medium.ttf);font-weight:500;font-display:swap}
+@font-face{font-family:Geist;src:url(Geist-SemiBold.ttf);font-weight:600;font-display:swap}
+:root{--ground:#f1f3f9;--sheet:#fff;--ink:#18181a;--muted:#565b6b;--line:#d9deea;--blue:#2a50e8;--on-blue:#fff;--soft:#c9d4fb;--amber:#ffc65c;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--ground:#0c0d11;--sheet:#15161b;--ink:#ededee;--muted:#a2a7b5;--line:#2a2d37;--blue:#7f99ff;--on-blue:#0c0d11;--soft:#27325c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 17px/1.6 Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.w{max-width:1120px;margin:auto;padding:0 24px}
+a{color:var(--blue);text-underline-offset:3px}
+a:focus-visible,summary:focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:6px}
+h1,h2,h3{font-weight:600;letter-spacing:-.025em;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(42px,7.4vw,84px);letter-spacing:-.045em;line-height:1}
+h2{font-size:clamp(28px,4vw,42px)}
+h3{font-size:19px;letter-spacing:-.01em;line-height:1.35}
+p{margin:0}
+.muted{color:var(--muted)}
+header{display:flex;align-items:center;gap:28px;padding:22px 0}
+.brand{display:flex;align-items:center;gap:11px;margin-right:auto;font-weight:600;font-size:19px;color:inherit;text-decoration:none}
+header nav{display:flex;gap:24px}
+header nav a{color:var(--muted);text-decoration:none;font-size:15px}
+header nav a:hover{color:var(--ink)}
+.hero{padding:64px 0 0}
+.hero p{font-size:clamp(18px,2vw,21px);max-width:35em;margin:26px 0 32px;color:var(--muted)}
+.go{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center}
+.btn{display:inline-block;background:var(--blue);color:var(--on-blue);text-decoration:none;font-weight:500;padding:14px 24px;border-radius:12px}
+.btn:hover{filter:brightness(1.08)}
+.pieces{display:grid;grid-template-columns:repeat(48,1fr);gap:4px;margin:40px 0 0}
+.pieces i{aspect-ratio:1;border-radius:22%;background:var(--soft)}
+.pieces i.on{background:var(--blue)}
+.pieces i.now{background:var(--amber)}
+.shot{display:block;width:100%;height:auto;border-radius:16px;border:1px solid var(--line);margin-top:20px}
+section{padding:112px 0 0}
+.rows{margin-top:40px;border-top:1px solid var(--line)}
+.rows>div{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:8px 40px;padding:24px 0;border-bottom:1px solid var(--line)}
+.rows p{color:var(--muted);max-width:36em}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px 64px;align-items:center}
+.pair p{color:var(--muted);margin-top:18px;max-width:31em}
+.card{width:100%;height:auto;border-radius:16px;border:1px solid var(--line);display:block}
+.lead{color:var(--muted);margin-top:16px;max-width:36em}
+.note{margin-top:20px;font-size:15px;color:var(--muted)}
+pre{margin:18px 0 0;background:var(--sheet);border:1px solid var(--line);border-radius:12px;padding:14px 18px;overflow-x:auto;font:500 15px/1.5 ui-monospace,monospace}
+.chat{background:var(--sheet);border:1px solid var(--line);border-radius:20px;padding:26px;display:grid;gap:14px}
+.chat p{margin:0;max-width:none;color:var(--ink)}
+.chat .you{justify-self:end;background:var(--blue);color:var(--on-blue);border-radius:16px 16px 4px 16px;padding:10px 16px}
+.chat .tool{font-size:15px;color:var(--muted)}
+.chat .tool b{color:var(--blue);font-weight:500}
+.job{border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:15px}
+.job div{display:flex;justify-content:space-between;gap:12px}
+.job b{font-weight:500;min-width:0;overflow-wrap:anywhere}
+.job span{color:var(--muted);white-space:nowrap}
+.job i{display:block;height:6px;border-radius:3px;margin-top:12px;background:linear-gradient(90deg,var(--blue) 24%,var(--soft) 24%)}
+.phones{display:grid;grid-template-columns:1fr auto auto;gap:28px;align-items:center}
+.phones p{color:var(--muted);margin-top:18px;max-width:27em}
+.phones img{width:232px;height:auto;border-radius:26px;border:1px solid var(--line);display:block}
+.phones img:last-child{margin-top:56px}
+.plain{background:var(--sheet);border:1px solid var(--line);border-radius:20px;padding:44px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px 40px}
+.plain p+p{margin-top:16px}
+.get{margin-top:32px;border-top:1px solid var(--line)}
+.get>div{display:grid;grid-template-columns:190px 1fr auto;gap:6px 24px;align-items:center;padding:20px 0;border-bottom:1px solid var(--line)}
+details{border-bottom:1px solid var(--line);padding:18px 0}
+summary{cursor:pointer;font-weight:500}
+details p{color:var(--muted);margin-top:10px;max-width:44em}
+footer{margin-top:112px;border-top:1px solid var(--line);padding:28px 0 48px;color:var(--muted);font-size:15px;display:flex;flex-wrap:wrap;gap:8px 24px}
+footer span{margin-right:auto}
+@media(max-width:860px){.phones{grid-template-columns:1fr 1fr}.phones>div{grid-column:1/-1}.phones img{width:100%}}
+@media(max-width:640px){header nav a:not(:last-child){display:none}.hero{padding-top:36px}section{padding-top:80px}.rows>div,.plain,.pair{grid-template-columns:1fr}.plain{padding:26px}.get>div{grid-template-columns:1fr}.pieces{grid-template-columns:repeat(24,1fr)}.shot{border-radius:10px}}
+</style>
+</head>
+<body>
+<div class="w">
+<header>
+  <a class="brand" href="#top"><img src="icon.svg" width="34" height="34" alt="">NDM</a>
+  <nav><a href="#devices">Devices</a><a href="#agents">AI agents</a><a href="#privacy">Privacy</a><a href="https://github.com/kryptonpust/ndm">Source code</a><a href="#get">Download</a></nav>
+</header>
+<main id="top">
+<div class="hero">
+  <h1>Start it here.<br>Download it there.</h1>
+  <p>NDM is one download manager for all your devices. Find a file on your laptop or phone, send the download to your home server, and watch it from anywhere in the house. Your AI agent can do the same.</p>
+  <div class="go"><a class="btn" href="#get">Download for Linux</a><span class="muted">Free and open source. The Android app is on its way.</span></div>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="devices-dark.png">
+    <img class="shot" style="margin-top:56px" src="devices-light.png" width="1280" height="820" alt="The Devices page on a laptop. A desktop and a server are online, and their three running downloads are listed with a pause button each.">
+  </picture>
+</div>
+
+<section id="devices">
+  <div class="pair">
+    <div>
+      <h2>Choose where it lands</h2>
+      <p>Paste a link and pick a device. The file downloads there, on that device's own connection and disk, so you can close your laptop.</p>
+      <p>Connect a device once with a code. After that they talk directly to each other, encrypted, with no account and no server of ours in between.</p>
+    </div>
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="download-on-dark.png">
+      <img class="card" src="download-on-light.png" width="560" height="384" loading="lazy" alt="Adding a download, with a choice of where: this device, all my devices, desktop or server. Server is chosen.">
+    </picture>
+  </div>
+  <div class="rows">
+    <div><h3>See everything in one place</h3><p>What each device is downloading, how far it is, and a button to pause it from where you sit.</p></div>
+    <div><h3>Bring the file over when it's done</h3><p>Copy a finished file from one device to another. If the copy is interrupted, it goes on where it stopped.</p></div>
+    <div><h3>Let them work together</h3><p>Choose "All my devices" and each one fetches a part over its own internet connection. It pays off when they're on different lines, such as home broadband and mobile data.</p></div>
+  </div>
+  <p class="note">Devices need to be switched on, and on the same home network or VPN.</p>
+</section>
+
+<section id="agents">
+  <div class="pair">
+    <div>
+      <h2>Your AI agent can use it too</h2>
+      <p>Ask in your own words. The agent hands the download to NDM, which carries on after the conversation ends.</p>
+      <p>It works with Claude, Cursor, VS Code and other apps that support MCP, the common way to give agents tools. Setting it up in Claude Code takes one line:</p>
+      <pre><code>claude mcp add ndm -- ndm mcp</code></pre>
+      <p class="note">That is for the .deb. With the AppImage, put the path of the file and <code>--cli mcp</code> after the two dashes.</p>
+    </div>
+    <div class="chat" role="img" aria-label="Example: you ask the agent to get a Llama model onto the server. It uses NDM to start the download there and answers that it will take about a minute.">
+      <p class="you">Get Llama 3.1 8B onto my server.</p>
+      <p class="tool"><b>ndm</b> download <span>on server</span></p>
+      <div class="job"><div><b>Llama-3.1-8B-Instruct-Q4_K_M.gguf</b><span>1.9 GB</span></div><i></i></div>
+      <p class="it">It's downloading on your server now, about a minute left. You can close this chat.</p>
+    </div>
+  </div>
+  <div class="rows">
+    <div><h3>You set the limits</h3><p>Decide which folders, sites and devices an agent may use, and how large a download may be. It can't use your other devices until you allow it.</p></div>
+    <div><h3>It can't touch the rest</h3><p>Through NDM, an agent sees only the downloads it asked for. It can't delete files or replace the ones you have.</p></div>
+    <div><h3>Models and releases by name</h3><p>It can fetch whole Hugging Face models and GitHub releases, and check each file against the checksum the site publishes, where there is one.</p></div>
+  </div>
+</section>
+
+<section id="does">
+  <h2>And big downloads finish</h2>
+  <p class="lead">NDM fetches a file in several parts at once. If the connection drops or the computer restarts, it goes on where it stopped.</p>
+  <div class="pieces" id="pieces" aria-hidden="true"></div>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="desktop-dark.png">
+    <img class="shot" src="desktop-light.png" width="1280" height="820" loading="lazy" alt="NDM on Linux: two downloads are running, four are done, and a panel shows which pieces of the selected file have arrived.">
+  </picture>
+  <div class="rows">
+    <div><h3>Your browser hands files over</h3><p>With the extension for Chrome, Edge, Brave and Firefox, you click a link as usual and NDM takes the large ones. If it can't fetch a file, the browser does.</p></div>
+    <div><h3>Torrents too</h3><p>Open a magnet link or a torrent file and pick only the files you want.</p></div>
+    <div><h3>Save videos from web pages</h3><p>NDM saves videos sent in small pieces as one file, and you can start watching some downloads before they're done. It leaves protected videos and YouTube alone.</p></div>
+    <div><h3>Download when it suits you</h3><p>Tonight, on Wi-Fi without a data limit, or only while charging.</p></div>
+  </div>
+</section>
+
+<section class="phones">
+  <div>
+    <h2>The same on your phone</h2>
+    <p>Share a link to NDM from any app, and download it on the phone or on your computer.</p>
+    <p>Finished files on your computer are one tap away from your phone.</p>
+  </div>
+  <img src="phone-downloads.png" width="720" height="1480" loading="lazy" alt="NDM on Android with two downloads running">
+  <img src="phone-details.png" width="720" height="1480" loading="lazy" alt="A video at 34 percent on Android, with a map of its pieces">
+</section>
+
+<section id="privacy">
+  <div class="plain">
+    <h2>Your downloads are your business</h2>
+    <div>
+      <p>You don't need an account. NDM collects nothing about you, and there is no NDM server that sees what you download.</p>
+      <p>The Linux app and the extension have no ads. The Android app shows one ad from Google if you build it yourself without turning ads off. We ask for ads that aren't personalised, don't use your advertising ID, and tell Google nothing about your downloads.</p>
+      <p><a href="privacy.html">Read the privacy policy</a></p>
+    </div>
+  </div>
+</section>
+
+<section id="get">
+  <h2>Get NDM</h2>
+  <div class="get">
+    <div><h3>Linux</h3><span class="muted">AppImage for most distributions, or a .deb for Debian and Ubuntu. 64-bit PCs.</span><a class="btn" href="https://github.com/kryptonpust/ndm/releases">Download</a></div>
+    <div><h3>Android</h3><span class="muted">For Android 10 and later. Not in a store yet.</span><a href="https://github.com/kryptonpust/ndm/tree/main/apps/android">Build it yourself</a></div>
+    <div><h3>Browser extension</h3><span class="muted">For Chrome, Edge, Brave and Firefox. Not in a store yet.</span><a href="https://github.com/kryptonpust/ndm/tree/main/apps/browser-ext">Install by hand</a></div>
+  </div>
+</section>
+
+<section>
+  <h2>Questions</h2>
+  <div style="margin-top:22px">
+    <details><summary>Will it make my downloads faster?</summary><p>Often, when a site limits the speed of each connection: NDM uses several. If your own line is already full, nothing can make it faster, but you still get downloads that survive interruptions.</p></details>
+    <details><summary>Can I reach my devices when I'm away from home?</summary><p>With a VPN such as Tailscale or WireGuard, yes. Without one, devices find each other only on your home network. NDM has no server of its own that would connect them.</p></details>
+    <details><summary>Is it really free?</summary><p>Yes, all of it. There is no paid version.</p></details>
+    <details><summary>What about Windows and Mac?</summary><p>Not yet. Much of NDM is written to run there, but it isn't packaged or tested.</p></details>
+    <details><summary>Is it finished?</summary><p>No, this is an early version. If something goes wrong, <a href="https://github.com/kryptonpust/ndm/issues">tell us on GitHub</a>. Security problems are better <a href="https://github.com/kryptonpust/ndm/security">reported privately</a>.</p></details>
+  </div>
+</section>
+</main>
+<footer><span>NDM, the Naive Download Manager</span><a href="https://github.com/kryptonpust/ndm">Source code</a><a href="https://github.com/kryptonpust/ndm/blob/main/LICENSE">GPL-3.0 licence</a><a href="privacy.html">Privacy policy</a><a href="https://github.com/kryptonpust/ndm/issues">Report a problem</a></footer>
+</div>
+<script>
+// The same map of pieces the app shows: eight parts fill side by side.
+const box=document.getElementById('pieces'),n=144,parts=8,len=n/parts;
+const cells=Array.from({length:n},()=>box.appendChild(document.createElement('i')));
+const show=at=>cells.forEach((c,i)=>{const d=i%len;c.className=d<at?'on':d===at?'now':''});
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)show(11);
+else{let at=0;show(0);new IntersectionObserver((e,o)=>{if(!e[0].isIntersecting)return;o.disconnect();const t=setInterval(()=>{show(++at);if(at>=11)clearInterval(t)},180)}).observe(box)}
+</script>
+</body>
+</html>

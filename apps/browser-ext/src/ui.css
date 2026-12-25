@@ -1,0 +1,102 @@
+/* Shared by the popup and the options page. Colours, type, spacing and radii
+   are the tokens in design/tokens/tokens.json; light and dark follow the browser. */
+
+@font-face { font-family: "Geist"; font-weight: 400; src: url("fonts/Geist-Regular.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "Geist"; font-weight: 500; src: url("fonts/Geist-Medium.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "Geist Mono"; font-weight: 400; src: url("fonts/GeistMono-Regular.ttf") format("truetype"); font-display: swap; }
+
+:root {
+  color-scheme: light dark;
+  --surface-0: #f7f7f6;
+  --surface-1: #ffffff;
+  --surface-2: #f0f0ef;
+  --line: #e7e7e5;
+  --line-strong: #8e8e93;
+  --ink: #18181a;
+  --ink-muted: #6b6b70;
+  --on-ink: #ffffff;
+  --warn: #8f5208;
+  --danger: #b8322a;
+  --ok: #2c7048;
+  --sans: "Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface-0: #0c0c0d;
+    --surface-1: #141416;
+    --surface-2: #1d1d20;
+    --line: #26262a;
+    --line-strong: #6e6e75;
+    --ink: #ededee;
+    --ink-muted: #9b9ba1;
+    --on-ink: #141416;
+    --warn: #f0b060;
+    --danger: #ff8b7f;
+    --ok: #6fc596;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--surface-1);
+  color: var(--ink);
+  font: 400 15px/22px var(--sans);
+}
+
+h1 { margin: 0; font: 600 15px/22px var(--sans); }
+h2 { margin: 0 0 var(--space-2); font: 500 15px/22px var(--sans); }
+
+.secondary { color: var(--ink-muted); font-size: 13px; line-height: 18px; }
+.figure { font: 400 13px/18px var(--mono); font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+
+button, .button {
+  font: 500 13px/18px var(--sans);
+  color: var(--ink);
+  background: var(--surface-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 5px 12px;
+  cursor: pointer;
+}
+button:hover { background: var(--surface-2); }
+button.primary { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+button.primary:hover { opacity: 0.9; }
+button.quiet { border-color: transparent; background: transparent; padding-inline: 6px; }
+button.quiet:hover { background: var(--surface-2); }
+
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+input[type="text"], input[type="number"], textarea {
+  font: 400 15px/22px var(--sans);
+  color: var(--ink);
+  background: var(--surface-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 5px 8px;
+}
+textarea { width: 100%; min-height: 96px; font-family: var(--mono); font-size: 13px; line-height: 18px; }
+
+code, .code {
+  font: 400 12px/16px var(--mono);
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  padding: 2px 6px;
+  user-select: all;
+}
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

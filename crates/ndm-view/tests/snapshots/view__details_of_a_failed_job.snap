@@ -1,0 +1,15 @@
+---
+source: crates/ndm-view/tests/view.rs
+expression: render_details(&p.details(&ctx()).unwrap())
+---
+title: b.wav
+subtitle: h.org/a
+big: ""
+state: ["The file is not at that link any more. Check the link."]
+summary: ""
+segments: 0
+pieces: 
+pieces_label: ""
+fact: Saved to: ~/models (mono=true)
+actions: [TryAgain]  menu: [Remove, MoveToTrash, DeletePermanently]
+folder: /home/me/models

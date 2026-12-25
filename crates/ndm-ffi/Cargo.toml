@@ -1,0 +1,60 @@
+[package]
+name = "ndm-ffi"
+description = "UniFFI facade for the Android app: engine and torrents in process, ndm-view as plain records"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[features]
+# The Kotlin generator (`uniffi-bindgen`), only for the build machine.
+bindgen = ["uniffi/cli"]
+
+[[bin]]
+name = "uniffi-bindgen"
+required-features = ["bindgen"]
+
+[dependencies]
+ndm-types.workspace = true
+ndm-store.workspace = true
+ndm-engine.workspace = true
+ndm-proto.workspace = true
+ndm-sources.workspace = true
+ndm-api.workspace = true
+ndm-automation.workspace = true
+ndm-mesh.workspace = true
+ndm-together.workspace = true
+ndm-torrent = { workspace = true, features = ["librqbit"] }
+ndm-view.workspace = true
+async-trait.workspace = true
+futures.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+uniffi = "0.33"
+url.workspace = true
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.22"
+rustls-platform-verifier = "0.7"
+
+[dev-dependencies]
+axum.workspace = true
+tempfile.workspace = true
+
+# Like the workspace's, except that UniFFI's scaffolding and the JNI entry point need `unsafe`.
+[lints.rust]
+unsafe_code = "allow"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+unwrap_used = "warn"

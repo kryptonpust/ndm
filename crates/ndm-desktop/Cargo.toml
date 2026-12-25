@@ -1,0 +1,54 @@
+[package]
+name = "ndm-desktop"
+description = "NDM desktop app (GPUI): main window, add dialog, tray, notifications"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[[bin]]
+name = "ndm-desktop"
+path = "src/main.rs"
+
+[dependencies]
+ndm-client.workspace = true
+ndm-install.workspace = true
+ndm-link.workspace = true
+ndm-proto.workspace = true
+ndm-automation.workspace = true
+ndm-types.workspace = true
+ndm-view.workspace = true
+ndm-update.workspace = true
+# One facade pins matching gpui, gpui-component and platform crates.
+gpui-kit = "=1.0.0"
+tokio = { workspace = true, features = ["io-util"] }
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+directories.workspace = true
+fs4.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+# Folder picker: the xdg-portal backend is pure Rust (no GTK needed on Linux).
+rfd = "0.18"
+# Open a folder / reveal a file in the file manager.
+opener = { version = "0.9", features = ["reveal"] }
+notify-rust = "4.19"
+# Local UTC offset for "11:08" style times (ndm-view never reads the clock itself).
+jiff = "1.1"
+# The pairing code as a QR code (only the encoder, no image formats).
+qrcode = { version = "0.15", default-features = false }
+auto-launch = "0.6"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ksni = { version = "0.3", features = ["tokio"] }
+
+[target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
+tray-icon = "0.28"
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

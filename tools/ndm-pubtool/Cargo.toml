@@ -1,0 +1,18 @@
+[package]
+name = "ndm-pubtool"
+description = "For sites: generate a hybrid key, sign a manifest or a key rotation, and check a manifest the way NDM does (see docs/file-checks.md)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+ndm-publisher.workspace = true
+anyhow.workspace = true
+base64.workspace = true
+clap.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

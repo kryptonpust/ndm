@@ -1,0 +1,50 @@
+[package]
+name = "ndm-cli"
+description = "The `ndm` command line"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "ndm"
+path = "src/main.rs"
+
+[dependencies]
+ndm-types.workspace = true
+ndm-store.workspace = true
+ndm-engine.workspace = true
+ndm-proto.workspace = true
+ndm-client.workspace = true
+ndm-install.workspace = true
+ndm-link.workspace = true
+ndm-mcp.workspace = true
+ndm-sources.workspace = true
+ndm-automation.workspace = true
+ndm-update.workspace = true
+ndm-view.workspace = true
+ndm-daemon.workspace = true
+ndm-torrent = { workspace = true, features = ["librqbit"] }
+anyhow.workspace = true
+directories.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+clap.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+ndm-swarm.workspace = true
+axum.workspace = true
+blake3.workspace = true
+bytes.workspace = true
+futures.workspace = true
+hex.workspace = true
+sha2.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

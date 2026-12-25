@@ -1,0 +1,36 @@
+[package]
+name = "ndm-client"
+description = "Typed async client for the NDM daemon: local socket/pipe, auto-start, SSE with resume"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+ndm-types.workspace = true
+ndm-proto.workspace = true
+bytes.workspace = true
+directories.workspace = true
+http-body-util.workspace = true
+hyper.workspace = true
+hyper-util.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+ndm-daemon.workspace = true
+ndm-engine.workspace = true
+ndm-store.workspace = true
+axum.workspace = true
+futures.workspace = true
+hex.workspace = true
+sha2.workspace = true
+tempfile.workspace = true
+tokio-util.workspace = true
+bytes.workspace = true
+
+[lints]
+workspace = true

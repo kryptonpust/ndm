@@ -1,0 +1,11 @@
+main { max-width: 640px; margin: 0 auto; padding: var(--space-6) var(--space-4) 48px; }
+h1 { font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -0.4px; margin-bottom: var(--space-2); }
+fieldset { border: 0; border-top: 1px solid var(--line); margin: var(--space-6) 0 0; padding: var(--space-4) 0 0; }
+legend { font: 500 15px/22px var(--sans); padding: 0 var(--space-2) 0 0; }
+.choice { display: flex; align-items: center; gap: var(--space-2); padding: 4px 0; }
+.threshold, .allow { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin: var(--space-2) 0; }
+.threshold input { width: 96px; }
+.allow input[type="text"] { flex: 1; min-width: 160px; }
+.allowed { list-style: none; margin: 0; padding: 0; }
+.allowed li { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; }
+#saved { min-height: 18px; }
