@@ -8,9 +8,10 @@ use ndm_view::{Notice, Strings};
 /// a dark GNOME bubble and on a light one alike.
 const ICON_PNG: &[u8] = include_bytes!("../assets/ndm-notification.png");
 
-/// The app's name for macOS: `identifier` in `Packager.toml`.
-#[cfg(any(target_os = "macos", test))]
-const BUNDLE_ID: &str = "dev.ndm.NDM";
+/// The app's name for macOS, and for Windows, where the installer gives it to the entry in the
+/// Start menu: `identifier` in `Packager.toml`.
+#[cfg(any(windows, target_os = "macos", test))]
+pub const BUNDLE_ID: &str = "dev.ndm.NDM";
 
 /// Where the icon file is written for the notification server to read (it wants a path).
 fn icon_path() -> Option<String> {
@@ -57,6 +58,9 @@ pub fn show(strings: &Strings, notice: &Notice) {
         if let Some(icon) = icon_path() {
             n.icon(&icon);
         }
+        // Otherwise it says "Windows PowerShell".
+        #[cfg(windows)]
+        n.app_id(BUNDLE_ID);
         let r = n.show();
         if let Err(e) = r {
             tracing::debug!("notification not shown: {e}");

@@ -6858,6 +6858,7 @@ name = "ndm-proto"
 version = "0.0.2"
 dependencies = [
  "directories",
+ "getrandom 0.4.4",
  "ndm-types",
  "serde",
  "serde_json",

@@ -11,7 +11,7 @@ pub struct Paths {
     pub db: PathBuf,
     /// Content-addressed cache directory.
     pub cache_dir: PathBuf,
-    /// Unix socket path, or the Windows named pipe name (`\\.\pipe\ndm-<user>`).
+    /// Unix socket path. On Windows a file that holds the name of the pipe.
     pub endpoint: PathBuf,
     /// File holding the bootstrap bearer token (mode 0600).
     pub token_file: PathBuf,
@@ -36,12 +36,9 @@ impl Paths {
     /// Support` on macOS, `AppData` on Windows).
     pub fn for_user() -> Option<Self> {
         let dirs = directories::ProjectDirs::from("dev", "ndm", "ndm")?;
-        #[cfg(windows)]
-        let endpoint = pipe_name_for(&std::env::var("USERNAME").unwrap_or_default());
-        #[cfg(not(windows))]
         let endpoint = match dirs.runtime_dir() {
             Some(run) => run.join("ndm.sock"),
-            None => endpoint_in(dirs.data_dir()),
+            None => endpoint_in(dirs.data_local_dir()),
         };
         Some(Self {
             db: dirs.data_dir().join("ndm.db"),
@@ -61,17 +58,9 @@ impl Paths {
     }
 
     /// Where the desktop app listens for a second launch (`ndm-desktop.sock`
-    /// beside the daemon's socket, so it has the same `0700` directory; on
-    /// Windows a second pipe named after the daemon's).
+    /// beside the daemon's socket, so it has the same `0700` directory).
     pub fn app_endpoint(&self) -> PathBuf {
-        #[cfg(unix)]
-        {
-            self.endpoint.with_file_name("ndm-desktop.sock")
-        }
-        #[cfg(windows)]
-        {
-            PathBuf::from(format!("{}-app", self.endpoint.display()))
-        }
+        self.endpoint.with_file_name("ndm-desktop.sock")
     }
 
     /// `home` if given, else `NDM_HOME`, else the per-user defaults.
@@ -86,23 +75,8 @@ impl Paths {
     }
 }
 
-#[cfg(unix)]
 fn endpoint_in(home: &Path) -> PathBuf {
     home.join("run").join("ndm.sock")
-}
-
-#[cfg(windows)]
-fn endpoint_in(home: &Path) -> PathBuf {
-    // Pipe names are global: derive one from the home directory so two homes never collide.
-    pipe_name_for(&home.to_string_lossy())
-}
-
-#[cfg(windows)]
-fn pipe_name_for(seed: &str) -> PathBuf {
-    let hash = seed.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| {
-        (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3)
-    });
-    PathBuf::from(format!(r"\\.\pipe\ndm-{hash:016x}"))
 }
 
 /// Read a token file written by the daemon (trailing whitespace ignored).
@@ -177,14 +151,11 @@ mod tests {
         for f in [&p.db, &p.cache_dir, &p.token_file, &p.log_dir] {
             assert!(f.starts_with("/tmp/h"), "{f:?}");
         }
-        #[cfg(unix)]
-        {
-            assert!(p.endpoint.starts_with("/tmp/h"));
-            assert_eq!(
-                p.app_endpoint(),
-                Path::new("/tmp/h/run/ndm-desktop.sock"),
-                "beside the daemon's socket, in its private directory"
-            );
-        }
+        assert!(p.endpoint.starts_with("/tmp/h"));
+        assert_eq!(
+            p.app_endpoint(),
+            Path::new("/tmp/h/run/ndm-desktop.sock"),
+            "beside the daemon's socket, in its private directory"
+        );
     }
 }

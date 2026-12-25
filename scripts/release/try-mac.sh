@@ -26,6 +26,7 @@ shot 01-started
 "$app/ndm" get --sha256 $sum -o "$shots/../downloaded" \
   "https://github.com/kryptonpust/ndm/releases/download/v0.0.2/$file"
 check "a download is right" bash -c "echo '$sum  $shots/../downloaded/$file' | shasum -a 256 -c >/dev/null"
+check "it is marked as from the internet" bash -c "xattr -p com.apple.quarantine '$shots/../downloaded/$file' | grep -q ';NDM;'"
 shot 02-downloaded
 check "no question after a download" has_windows 1
 

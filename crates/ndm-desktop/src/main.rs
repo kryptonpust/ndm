@@ -319,6 +319,9 @@ fn main() {
     // macOS: a click on the Dock icon, also after the window was closed.
     application.on_reopen(show_window);
     application.run(move |cx: &mut App| {
+        // One button in the taskbar with the entry in the Start menu, also when that is pinned.
+        #[cfg(windows)]
+        cx.set_app_identity(notify::BUNDLE_ID, "NDM");
         // Not before the app runs: on macOS the icon would create the application object itself,
         // of a kind that GPUI cannot use, and the app would end at once.
         let tray = saved

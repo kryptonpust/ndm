@@ -28,7 +28,7 @@ function Shot($name, $wait = 2) {
 }
 function App { Get-Process ndm-desktop -ErrorAction SilentlyContinue | Select-Object -First 1 }
 function Window { $a = App; if ($a) { $a.Refresh(); $a.MainWindowHandle } else { [IntPtr]::Zero } }
-function Wait-For([scriptblock]$what) { foreach ($n in 1..30) { if (& $what) { return $true }; Start-Sleep -Milliseconds 500 }; $false }
+function Wait-For([scriptblock]$what, $seconds = 20) { foreach ($n in 1..(2 * $seconds)) { if (& $what) { return $true }; Start-Sleep -Milliseconds 500 }; $false }
 
 $file = 'NDM-0.0.2-x86_64.AppImage'
 $sum = 'ec618b68c9085301f91bbcc8f0a7092258c24be28337cc6397348c60d1a37a78'
@@ -82,8 +82,9 @@ Check 'and taken out again' { -not (Test-Path $key) }
 
 # The way an update does it: over the installed one, with NDM running.
 Start-Process $exe; Start-Sleep 5; & $ndm daemon stop *> $null; Get-Process ndm-desktop | Stop-Process; Start-Sleep 1
-Start-Process $Setup -ArgumentList '/P', '/R'
-Check 'an update puts it in place and starts it' { Wait-For { (Window) -ne [IntPtr]::Zero } }
+$update = Start-Process $Setup -ArgumentList '/P', '/R' -PassThru
+Check 'an update puts it in place and starts it' { Wait-For { (Window) -ne [IntPtr]::Zero } 120 }
+$update.WaitForExit(60000) | Out-Null
 Shot '07-updated' 4
 Get-Process ndm-desktop -ErrorAction SilentlyContinue | Stop-Process; & $ndm daemon stop *> $null; Start-Sleep 2
 
