@@ -219,13 +219,15 @@ pub fn spawn(tx: UnboundedSender<TrayCmd>, strings: ndm_view::Strings) -> TrayHa
     };
     let rgba: Vec<u8> = crate::mark::rgba(32, fg).into_iter().flatten().collect();
     let builder = TrayIconBuilder::new().with_menu(Box::new(menu));
-    #[cfg(target_os = "macos")]
-    let builder = builder.with_icon_as_template(true);
-    if let Ok(icon) = Icon::from_rgba(rgba, 32, 32)
-        && let Ok(t) = builder.with_icon(icon).with_tooltip("NDM").build()
-    {
-        std::mem::forget(t);
-        active.store(true, Ordering::Relaxed);
+    if let Ok(icon) = Icon::from_rgba(rgba, 32, 32) {
+        #[cfg(target_os = "macos")]
+        let builder = builder.with_icon_templated(icon);
+        #[cfg(not(target_os = "macos"))]
+        let builder = builder.with_icon(icon);
+        if let Ok(t) = builder.with_tooltip("NDM").build() {
+            std::mem::forget(t);
+            active.store(true, Ordering::Relaxed);
+        }
     }
     let ids = (
         show.id().clone(),
