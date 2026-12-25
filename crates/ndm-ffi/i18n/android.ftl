@@ -87,7 +87,7 @@ settings-notifications-on = Progress and finished downloads are announced.
 settings-notifications-off = Notifications are off: you won't see progress or problems when NDM is closed
 settings-files-note = Unfinished downloads are kept in NDM's own storage. A finished file is moved to this folder.
 settings-torrent-note = A torrent leaves the swarm when it finishes. NDM does not go on sharing finished files.
-settings-source = Free and open source, no account. One small ad at the bottom pays for it.
+settings-source = Free and open source, no account. Ads pay for it.
 # The same in a build without ads
 settings-source-no-ads = Free and open source, with no account and no ads.
 settings-privacy = Privacy policy

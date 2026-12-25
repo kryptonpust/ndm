@@ -218,6 +218,9 @@ private fun Content(
             }
         }
 
+        // Among what is only read: nothing to press is beside it.
+        AdCard()
+
         if (d.parts.isNotEmpty()) {
             Card(title = t("details-parts-heading")) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

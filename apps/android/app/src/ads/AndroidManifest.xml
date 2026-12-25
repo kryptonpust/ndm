@@ -3,7 +3,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application>
-        <!-- The one ad, see ui/Ad.kt. -->
+        <!-- The ads, see ui/Ad.kt. -->
         <!-- Google's checker for test ads puts a window of its own over the app and takes taps. -->
         <meta-data
             android:name="com.google.android.gms.ads.flag.NATIVE_AD_DEBUGGER_ENABLED"

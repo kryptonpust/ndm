@@ -49,10 +49,12 @@ android {
         ndk { abiFilters += wantedAbis.get().split(',').map { it.trim() } }
         if (ads) {
             // Google's public test ads, which earn nothing. The real ones come from
-            // NDM_ADMOB_APP and NDM_ADMOB_UNIT.
+            // NDM_ADMOB_APP, NDM_ADMOB_UNIT (the bar) and NDM_ADMOB_CARD (the details page).
             manifestPlaceholders["admobApp"] = setting("ndm.admob.app", "ca-app-pub-3940256099942544~3347511713")
             val unit = setting("ndm.admob.unit", "ca-app-pub-3940256099942544/2247696110")
             buildConfigField("String", "AD_UNIT", "\"$unit\"")
+            val card = setting("ndm.admob.card", "ca-app-pub-3940256099942544/1044960115")
+            buildConfigField("String", "AD_UNIT_CARD", "\"$card\"")
         }
     }
     buildFeatures {

@@ -25,11 +25,11 @@ Gradle calls Cargo itself: `cargoNdk` builds `crates/ndm-ffi` for each ABI (alwa
 workspace's `dist` profile), `uniffiKotlin` writes the Kotlin bindings from a build for this
 machine. Only debug signing is set up; there are no release keys here.
 
-`-Pndm.ads=false` builds NDM without the ad, and without Google's ad and consent libraries;
-for now this is the Google Play version. The default is `true`. The ad is `ui/Ad.kt` in
+`-Pndm.ads=false` builds NDM without the ads, and without Google's ad and consent libraries.
+The default is `true`, as in the Google Play version. The ads are `ui/Ad.kt` in
 `app/src/ads`, its empty stand-in the one in `app/src/noads`. `app/src/main/assets/licences.txt`
 lists the ad libraries for both. A build with ads shows Google's test ads unless
-`NDM_ADMOB_APP` and `NDM_ADMOB_UNIT` hold real IDs. Each setting can be an environment variable
+`NDM_ADMOB_APP`, `NDM_ADMOB_UNIT` (the bar) and `NDM_ADMOB_CARD` (the card) hold real IDs. Each setting can be an environment variable
 (`NDM_ADS=false`) or a Gradle property (`-Pndm.ads=false`), and is fixed when the app is built.
 
 Generated, checked in, not to be edited: `ui/theme/Tokens.kt` and `res/values*/colors.xml`

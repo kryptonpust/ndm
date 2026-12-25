@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
-import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -18,7 +17,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -31,6 +32,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -40,6 +42,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -47,13 +50,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.res.ResourcesCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.google.ads.mediation.admob.AdMobAdapter
 import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdLoader
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.RequestConfiguration
+import com.google.android.gms.ads.nativead.MediaView
 import com.google.android.gms.ads.nativead.NativeAd
 import com.google.android.gms.ads.nativead.NativeAdView
 import com.google.android.ump.ConsentInformation.PrivacyOptionsRequirementStatus
@@ -69,12 +72,13 @@ import dev.ndm.android.ui.theme.colors
 import kotlin.concurrent.thread
 
 /**
- * The app's only ad: one bar at the bottom of the window, the same for all screens. Sheets and
- * the browser have none, and where the phone's web view cannot keep the pages' storage apart
- * from the ad library's, there is none while a page is kept (see [Browser.holdsAds]).
+ * The app's ads: a bar at the bottom of the window, the same for all screens, and a card on the
+ * page of a download. Sheets and the browser have none, and where the phone's web view cannot
+ * keep the pages' storage apart from the ad library's, there is none while a page is kept (see
+ * [Browser.holdsAds]).
  *
- * Google is told nothing about the downloads, there is no advertising ID (see the manifest),
- * and ads are not personalised.
+ * Google may personalise them, with the phone's advertising ID; where the law wants it, the
+ * person is asked first. Google is told nothing about the downloads.
  */
 object Ads {
     /** What the About card says of NDM. */
@@ -91,9 +95,9 @@ object Ads {
     val running: Boolean get() = ready || waiting != null
 
     /** Gets one ad, or null if there is none. Whoever gets it destroys it. */
-    fun load(activity: Activity, onAd: (NativeAd?) -> Unit) = consented(activity) { allowed ->
+    fun load(activity: Activity, unit: String, onAd: (NativeAd?) -> Unit) = consented(activity) { allowed ->
         val context = activity.applicationContext
-        if (allowed) start(context) { request(context, onAd) } else onAd(null)
+        if (allowed) start(context) { request(context, unit, onAd) } else onAd(null)
     }
 
     /** Whether the person must be able to change their answer about ads. */
@@ -150,16 +154,11 @@ object Ads {
             MobileAds.setRequestConfiguration(
                 RequestConfiguration.Builder()
                     .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G)
-                    .setPublisherPrivacyPersonalizationState(
-                        RequestConfiguration.PublisherPrivacyPersonalizationState.DISABLED,
-                    )
                     .build(),
             )
             MobileAds.initialize(context) {
                 main.post {
-                    // Google's own number for this installation.
-                    val off = runCatching { MobileAds.putPublisherFirstPartyIdEnabled(false) }
-                    note("ready, first-party ID off: $off")
+                    note("ready")
                     ready = true
                     val all = waiting.orEmpty()
                     waiting = null
@@ -171,10 +170,9 @@ object Ads {
 
     // The permission it looks for is in the manifest.
     @SuppressLint("MissingPermission")
-    private fun request(context: Context, onAd: (NativeAd?) -> Unit) {
+    private fun request(context: Context, unit: String, onAd: (NativeAd?) -> Unit) {
         if (Browser.holdsAds) return onAd(null)
-        val plain = Bundle().apply { putString("npa", "1") }
-        AdLoader.Builder(context, BuildConfig.AD_UNIT)
+        AdLoader.Builder(context, unit)
             .forNativeAd { onAd(it) }
             .withAdListener(object : AdListener() {
                 override fun onAdFailedToLoad(e: LoadAdError) {
@@ -183,7 +181,7 @@ object Ads {
                 }
             })
             .build()
-            .loadAd(AdRequest.Builder().addNetworkExtrasBundle(AdMobAdapter::class.java, plain).build())
+            .loadAd(AdRequest.Builder().build())
     }
 
     private fun note(text: String) {
@@ -222,7 +220,7 @@ fun rememberAdBar(screen: Any): AdBarState {
         val now = SystemClock.elapsedRealtime()
         if (!held && activity != null && !bar.loading && (bar.ad == null || now - bar.since > AD_LASTS_MS)) {
             bar.loading = true
-            Ads.load(activity) { new ->
+            Ads.load(activity, BuildConfig.AD_UNIT) { new ->
                 bar.loading = false
                 when {
                     // The old one stays until there is another.
@@ -278,25 +276,79 @@ fun AdBar(bar: AdBarState) {
     }
 }
 
-/** An ad must be made of views, which report what was seen and pressed. */
-private fun adView(context: Context, ad: NativeAd, c: Palette): NativeAdView {
+/**
+ * The larger one, on the page of a download: a picture or a video too. Its room is there from
+ * the start, as the bar's; without an ad it goes.
+ */
+@Composable
+fun AdCard() {
+    val activity = LocalActivity.current ?: return
+    val held = Browser.holdsAds
+    var ad by remember { mutableStateOf<NativeAd?>(null) }
+    var open by remember { mutableStateOf(true) }
+    DisposableEffect(held) {
+        var gone = held
+        if (held) {
+            open = false
+        } else {
+            Ads.load(activity, BuildConfig.AD_UNIT_CARD) { new ->
+                when {
+                    new == null -> if (!gone) open = false
+                    gone || Browser.holdsAds -> new.destroy()
+                    else -> ad = new
+                }
+            }
+        }
+        onDispose {
+            gone = true
+            ad?.destroy()
+            ad = null
+        }
+    }
+    if (!open) return
+    val c = colors
+    val shape = RoundedCornerShape(Radius.lg)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val picture = maxWidth * 9 / 16
+        // The words and the button below it grow with the person's text size.
+        val height = picture + 132.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.6f)
+        Box(Modifier.fillMaxWidth().height(height).clip(shape).background(c.surface1).border(1.dp, c.line, shape)) {
+            ad?.let { a ->
+                key(a, c) {
+                    AndroidView(
+                        { cardView(it, a, c, picture) },
+                        Modifier.fillMaxSize(),
+                        update = { it.visibility = if (Browser.shown) View.INVISIBLE else View.VISIBLE },
+                    )
+                }
+            }
+        }
+    }
+}
+
+private const val WRAP = LinearLayout.LayoutParams.WRAP_CONTENT
+private const val MATCH = LinearLayout.LayoutParams.MATCH_PARENT
+
+/** What both ads consist of. An ad must be made of views, which report what was seen and pressed. */
+private class AdParts(val context: Context, val ad: NativeAd, val c: Palette) {
     fun dp(n: Int) = (n * context.resources.displayMetrics.density).toInt()
+
     fun shape(fill: Int, radius: Float, line: Int? = null) = GradientDrawable().apply {
         setColor(fill)
         cornerRadius = radius * context.resources.displayMetrics.density
         line?.let { setStroke(dp(1), it) }
     }
-    fun text(value: String?, sp: Float, color: Int, font: Int, lines: Int = 1) = TextView(context).apply {
+
+    fun text(value: String?, sp: Float, color: Int, font: Int) = TextView(context).apply {
         text = value
         setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
         setTextColor(color)
         typeface = ResourcesCompat.getFont(context, font)
-        maxLines = lines
+        maxLines = 1
         ellipsize = TextUtils.TruncateAt.END
         includeFontPadding = false
         if (value.isNullOrBlank()) visibility = View.GONE
     }
-    val wrap = LinearLayout.LayoutParams.WRAP_CONTENT
 
     val icon = ImageView(context).apply {
         setImageDrawable(ad.icon?.drawable)
@@ -314,32 +366,56 @@ private fun adView(context: Context, ad: NativeAd, c: Palette): NativeAdView {
         background = shape(c.surface1.toArgb(), Radius.sm.value, c.lineStrong.toArgb())
         gravity = Gravity.CENTER
         setPadding(dp(12), dp(8), dp(12), dp(8))
-        maxWidth = dp(120)
     }
-    val second = LinearLayout(context).apply {
-        gravity = Gravity.CENTER_VERTICAL
-        addView(badge, LinearLayout.LayoutParams(wrap, wrap).apply { marginEnd = dp(6) })
-        addView(body, LinearLayout.LayoutParams(0, wrap, 1f))
-    }
-    val words = LinearLayout(context).apply {
+
+    /** The headline, and below it the badge and the text. */
+    fun words() = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         addView(headline)
-        addView(second, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, wrap).apply { topMargin = dp(6) })
+        val second = LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(badge, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginEnd = dp(6) })
+            addView(body, LinearLayout.LayoutParams(0, WRAP, 1f))
+        }
+        addView(second, LinearLayout.LayoutParams(MATCH, WRAP).apply { topMargin = dp(6) })
     }
+
+    fun view(content: View, media: MediaView? = null) = NativeAdView(context).apply {
+        addView(content)
+        headlineView = headline
+        bodyView = body
+        iconView = icon
+        callToActionView = button
+        mediaView = media
+        setNativeAd(ad)
+    }
+}
+
+private fun adView(context: Context, ad: NativeAd, c: Palette): NativeAdView = AdParts(context, ad, c).run {
+    button.maxWidth = dp(120)
     val line = LinearLayout(context).apply {
         gravity = Gravity.CENTER_VERTICAL
         // Google draws its "why this ad" mark in the upper right corner.
         setPadding(dp(16), dp(8), dp(24), dp(8))
         addView(icon, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(12) })
-        addView(words, LinearLayout.LayoutParams(0, wrap, 1f))
-        addView(button, LinearLayout.LayoutParams(wrap, wrap).apply { marginStart = dp(12) })
+        addView(words(), LinearLayout.LayoutParams(0, WRAP, 1f))
+        addView(button, LinearLayout.LayoutParams(WRAP, WRAP).apply { marginStart = dp(12) })
     }
-    return NativeAdView(context).apply {
-        addView(line)
-        headlineView = headline
-        bodyView = body
-        iconView = icon
-        callToActionView = button
-        setNativeAd(ad)
+    view(line)
+}
+
+private fun cardView(context: Context, ad: NativeAd, c: Palette, picture: Dp): NativeAdView = AdParts(context, ad, c).run {
+    val media = MediaView(context).apply { setImageScaleType(ImageView.ScaleType.FIT_CENTER) }
+    val line = LinearLayout(context).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        addView(icon, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(12) })
+        addView(words(), LinearLayout.LayoutParams(0, WRAP, 1f))
     }
+    val all = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(media, LinearLayout.LayoutParams(MATCH, dp(picture.value.toInt())))
+        addView(line, LinearLayout.LayoutParams(MATCH, 0, 1f).apply { setMargins(dp(16), dp(12), dp(16), dp(8)) })
+        addView(button, LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(dp(16), 0, dp(16), dp(16)) })
+    }
+    view(all, media)
 }

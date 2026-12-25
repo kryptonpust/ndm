@@ -30,3 +30,6 @@ fun adBarHeight(): Dp = 0.dp
 
 @Composable
 fun AdBar(bar: AdBarState) {}
+
+@Composable
+fun AdCard() {}

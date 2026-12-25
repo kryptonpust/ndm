@@ -71,7 +71,7 @@ NDM is young (0.0.1): expect rough edges, and please [report them](https://githu
 
 NDM collects nothing. There is no account, no telemetry and no NDM server that sees your downloads.
 
-Built with its default settings, the Android app shows one ad, in a bar at the bottom ([how to leave it out](apps/android/README.md)). It comes from Google AdMob, so Google gets what any ad request carries, such as the phone's IP address. The app does not use the advertising ID, asks for ads that are not personalised, and tells Google nothing about your downloads. The other apps have no ads. More: the [privacy policy](website/privacy.html).
+Built with its default settings, the Android app shows ads: a bar at the bottom and a card on a download's page ([how to leave them out](apps/android/README.md)). They come from Google AdMob and may be personalised, so Google gets the phone's IP address and advertising ID; where the law requires it, the app asks first. It tells Google nothing about your downloads. The other apps have no ads. More: the [privacy policy](website/privacy.html).
 
 ## On the command line
 

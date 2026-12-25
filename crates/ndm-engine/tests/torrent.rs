@@ -146,8 +146,9 @@ async fn run_with_mode(mode: CacheMode) {
 
     // The unselected file is not part of the result.
     let b_path = h.out().join("pack/sub/b.bin");
+    // Its length says nothing: a piece shared with the next file may stretch it.
     assert!(
-        !b_path.exists() || std::fs::metadata(&b_path).expect("meta").len() < 150_000,
+        !b_path.exists() || read(&b_path) != expected("sub/b.bin"),
         "the unselected file must not be complete"
     );
     assert!(t.files.iter().all(|f| f.index != b));
@@ -594,6 +595,7 @@ async fn a_new_torrent_never_writes_over_what_is_there() {
     leech.shutdown().await;
 }
 
+#[cfg(unix)] // making a link needs a special right on Windows
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn one_file_whose_name_is_taken_gets_a_folder_of_its_own() {
     let h = Harness::new(test_config());
