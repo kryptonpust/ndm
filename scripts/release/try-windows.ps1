@@ -53,12 +53,15 @@ Check 'a download is right' { (Get-FileHash (Join-Path $got $file)).Hash -eq $su
 Check 'it is marked as from the internet' { (Get-Content (Join-Path $got $file) -Stream Zone.Identifier) -contains 'ZoneId=3' }
 Shot '02-downloaded'
 
+$before = (App).Id
 [Win]::PostMessage((Window), 0x10, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null   # WM_CLOSE
-Check 'closing the window leaves it in the tray' { (Wait-For { (Window) -eq [IntPtr]::Zero }) -and (App) }
+Check 'closing the window closes it' { Wait-For { (Window) -eq [IntPtr]::Zero } }
+Start-Sleep 8   # An app that ends takes a moment.
+Check 'and leaves NDM in the tray' { (App).Id -eq $before }
 Shot '03-closed'
 Start-Process $exe
 Check 'starting it again shows the window' { Wait-For { (Window) -ne [IntPtr]::Zero } }
-Check 'there is only one' { @(Get-Process ndm-desktop).Count -eq 1 }
+Check 'there is only one, the same' { @(Get-Process ndm-desktop).Count -eq 1 -and (App).Id -eq $before }
 Shot '04-again'
 
 Start-Process $exe -ArgumentList '--', $magnet

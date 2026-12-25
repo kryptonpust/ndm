@@ -204,6 +204,17 @@ fn wait(what: &str, f: impl Fn() -> bool) {
     }
 }
 
+/// `n` files, and none of them still being written (`FakeHost` keeps a `.pending` beside it).
+fn has_finished(dir: &Path, n: usize) -> bool {
+    std::fs::read_dir(dir).is_ok_and(|d| {
+        let names: Vec<_> = d.flatten().map(|f| f.path()).collect();
+        names.len() == n
+            && names
+                .iter()
+                .all(|p| p.extension().is_none_or(|e| e != "pending"))
+    })
+}
+
 fn only_file(dir: &Path) -> Vec<u8> {
     let files: Vec<_> = std::fs::read_dir(dir).unwrap().collect();
     assert_eq!(files.len(), 1);
@@ -1006,9 +1017,7 @@ fn a_page_becomes_one_download_for_each_ticked_file() {
     assert!(r.added, "{r:?}");
     assert_eq!(r.note.as_deref(), Some("Added 2 downloads"));
     let public = w.host.dir.clone();
-    wait("both files", || {
-        std::fs::read_dir(&public).is_ok_and(|d| d.count() == 2)
-    });
+    wait("both files", || has_finished(&public, 2));
 }
 
 #[test]
@@ -1047,9 +1056,7 @@ fn a_caught_download_brings_its_login() {
     assert!(f.can_submit && f.page == PageState::None, "{f:?}");
     assert!(w.run(sheet.submit()).added);
     let public = w.host.dir.clone();
-    wait("the file", || {
-        std::fs::read_dir(&public).is_ok_and(|d| d.count() == 1)
-    });
+    wait("the file", || has_finished(&public, 1));
     assert_eq!(only_file(&public), b"secret file");
     // What a page view shows, with the login of the page.
     let sheet = core.new_add_sheet();
@@ -1062,9 +1069,7 @@ fn a_caught_download_brings_its_login() {
     assert_eq!(names(&f), ["other.zip"]);
     assert!(f.can_submit, "the only file is ticked: {f:?}");
     assert!(w.run(sheet.submit()).added);
-    wait("the other file", || {
-        std::fs::read_dir(&public).is_ok_and(|d| d.count() == 2)
-    });
+    wait("the other file", || has_finished(&public, 2));
 }
 
 #[test]
@@ -1103,9 +1108,7 @@ fn a_video_in_pieces_offers_its_qualities_and_becomes_one_file() {
     assert!(f.can_submit, "{f:?}");
     assert!(w.run(sheet.submit()).added);
     let public = w.host.dir.clone();
-    wait("the video", || {
-        std::fs::read_dir(&public).is_ok_and(|d| d.count() == 1)
-    });
+    wait("the video", || has_finished(&public, 1));
     assert_eq!(only_file(&public).len(), 188 * 8);
     let name = std::fs::read_dir(&public)
         .unwrap()

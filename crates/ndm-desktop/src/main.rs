@@ -305,7 +305,11 @@ fn main() {
     let saved = app_settings::AppSettings::load();
     args.background |= saved.start_hidden && saved.show_tray;
 
-    let application = application().with_assets(Assets);
+    // Without this GPUI ends the app with its last window, except on macOS: then there is no tray
+    // to close to. `on_window_closed` below decides.
+    let application = application()
+        .with_assets(Assets)
+        .with_quit_mode(QuitMode::Explicit);
     // macOS hands links and `.torrent` files to the running app as "open URLs" events.
     application.on_open_urls(move |urls| {
         let targets: Vec<_> = urls
