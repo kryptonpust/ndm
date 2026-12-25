@@ -21,6 +21,7 @@ pub mod filename;
 pub mod hasher;
 mod http;
 mod limits;
+mod origin;
 pub mod ranged;
 pub mod segments;
 mod sources;

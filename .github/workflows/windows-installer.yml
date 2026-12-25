@@ -13,29 +13,34 @@ jobs:
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - name: Install NASM
         run: choco install nasm -y
       - run: cargo install cargo-packager --locked --version 0.11.8
       - run: cargo build --profile dist --locked -p ndm-desktop -p ndm-cli
       - run: cargo packager --formats nsis --config Packager.toml
-      - name: Install it, and start both programs
+      - name: It needs nothing that Windows does not have
         shell: pwsh
         run: |
-          $setup = Get-Item dist/*-setup.exe
-          Start-Process $setup -ArgumentList '/S' -Wait
-          $ndm = Get-ChildItem $env:LOCALAPPDATA -Recurse -Filter ndm.exe -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $ndm) { throw 'ndm.exe was not installed' }
-          Get-ChildItem $ndm.Directory
-          & $ndm.FullName --version
-          if ($LASTEXITCODE) { exit 1 }
-          $app = Start-Process (Join-Path $ndm.Directory 'ndm-desktop.exe') -PassThru
-          Start-Sleep 15
-          if ($app.HasExited) { throw "the app ended by itself, code $($app.ExitCode)" }
-          Stop-Process $app
-          Get-FileHash $setup -Algorithm SHA256 | Format-List
+          foreach ($exe in 'ndm.exe', 'ndm-desktop.exe') {
+            $text = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes("$PWD/target/dist/$exe"))
+            if ($text -match '(?i)(vcruntime|msvcp)\d+[_\d]*\.dll') { throw "$exe needs $($Matches[0])" }
+          }
+          Get-FileHash dist/*-setup.exe -Algorithm SHA256 | Format-List
+      - name: Use it
+        shell: powershell
+        run: |
+          scripts/release/try-windows.ps1 -Setup (Get-Item dist/*-setup.exe).FullName -Out "$env:RUNNER_TEMP\shots"
+          exit $LASTEXITCODE
+      - run: Remove-Item -Recurse -Force "$env:RUNNER_TEMP\shots\downloaded" -ErrorAction SilentlyContinue
+        if: always()
+        shell: pwsh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
         with:
           name: ndm-windows-unsigned
-          path: dist/*-setup.exe
+          path: |
+            dist/*-setup.exe
+            ${{ runner.temp }}/shots
           retention-days: 7
           if-no-files-found: error

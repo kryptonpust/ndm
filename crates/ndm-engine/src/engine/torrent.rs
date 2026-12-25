@@ -828,6 +828,11 @@ struct TorrentFinish {
 fn finish_torrent(j: &TorrentFinish) -> std::io::Result<Receipt> {
     let mut files = Vec::with_capacity(j.hashed.len());
     let mut size = 0u64;
+    let found: Vec<PathBuf> = (j.info.files.iter())
+        .filter(|f| j.hashed.iter().any(|(index, _)| *index == f.index))
+        .map(|f| j.data_root.join(&f.path))
+        .collect();
+    crate::origin::mark(&found.iter().map(PathBuf::as_path).collect::<Vec<_>>());
     for (index, digests) in &j.hashed {
         let Some(f) = j.info.files.iter().find(|f| f.index == *index) else {
             continue;

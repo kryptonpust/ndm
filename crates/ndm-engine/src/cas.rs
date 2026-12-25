@@ -267,7 +267,10 @@ impl Cas {
         let _ = self.store.blob_ref(&rec.digest, 1);
         let r = copy_atomic(Path::new(&rec.path), target);
         let _ = self.store.blob_ref(&rec.digest, -1);
-        r
+        r?;
+        // The copy may have lost the mark, or the cache is older than the marks.
+        crate::origin::mark(&[target]);
+        Ok(())
     }
 
     /// Evict least-recently-used cache-owned blobs until at most `max_bytes`

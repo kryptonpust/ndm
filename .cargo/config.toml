@@ -1,0 +1,4 @@
+# Windows: Microsoft's C runtime is built in. Without it NDM starts only where another program
+# has installed "Visual C++ Redistributable" (VCRUNTIME140.dll).
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]
