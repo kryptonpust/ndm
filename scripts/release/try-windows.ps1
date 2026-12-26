@@ -124,8 +124,8 @@ function Left { @(
 ) | Where-Object { $_ } }
 Check 'start at login, links and the browser helper are set' { @(Left).Count -eq 5 }
 
-# An installer of another version, opened by hand, takes the old one out like this first.
-Start-Process (Join-Path $dir 'uninstall.exe') -ArgumentList '/P' -Wait
+# An installer of another version, opened by hand, takes the old one out with /P first. (/S: no question.)
+Start-Process (Join-Path $dir 'uninstall.exe') -ArgumentList '/S', '/P' -Wait
 Check 'another version can take its place' { Wait-For { -not (Test-Path $exe) -and -not (Test-Path $ndm) } 60 }
 Start-Sleep 3
 Check 'which keeps them' { @(Left).Count -eq 5 }
