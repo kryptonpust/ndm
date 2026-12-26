@@ -163,10 +163,13 @@ SectionEnd
 '''
 
 # ---- macOS (not built here) ----
-# Developer ID signing: `signingIdentity` (a keychain identity) or APPLE_CERTIFICATE (base64 .p12)
+# Developer ID signing: `signingIdentity` (a keychain identity, in place of "-") or APPLE_CERTIFICATE (base64 .p12)
 # + APPLE_CERTIFICATE_PASSWORD in the environment. Notarisation: APPLE_ID + APPLE_PASSWORD
 # (app-specific) + APPLE_TEAM_ID, or APPLE_API_ISSUER + APPLE_API_KEY + APPLE_API_KEY_PATH.
 # (CARGO_PACKAGER_SIGN_PRIVATE_KEY is cargo-packager's own minisign updater key: not used, see docs/updater.md.)
 [macos]
+# "-": sealed, but by nobody. Without a seal macOS calls a downloaded app damaged and offers no
+# way to open it; with one, the person can allow it in System Settings.
+signingIdentity = "-"
 minimumSystemVersion = "12.0"
 infoPlistPath = "packaging/macos/Info.plist"

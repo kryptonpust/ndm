@@ -34,6 +34,16 @@ jobs:
           ls -la /Applications/NDM.app/Contents/MacOS
           plutil -p /Applications/NDM.app/Contents/Info.plist
           /Applications/NDM.app/Contents/MacOS/ndm --version
+      - name: Its seal is whole
+        run: |
+          codesign -dvv /Applications/NDM.app 2>&1
+          codesign --verify --deep --strict --verbose=2 /Applications/NDM.app
+          # What macOS makes of it after a download: not from a known developer, but not damaged.
+          cp -R /Applications/NDM.app "$RUNNER_TEMP/NDM.app"
+          xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;" "$RUNNER_TEMP/NDM.app"
+          spctl --status || true
+          said=$(spctl --assess --type execute -vv "$RUNNER_TEMP/NDM.app" 2>&1 || true); echo "$said"
+          if echo "$said" | grep -qiE "damaged|no resources|invalid|modified|altered"; then exit 1; fi
       - name: Use the app
         run: |
           cargo build --locked -p ndm-update --example whole_update

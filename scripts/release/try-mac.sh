@@ -75,6 +75,7 @@ if [ $# -ge 4 ]; then
   check "with a window" has_windows 1
   check "it is the new one" test ! -e /Applications/NDM.app/Contents/old
   check "nothing is left over" test -z "$(ls -A /Applications | grep ndm-)"
+  check "its seal is whole" codesign --verify --deep --strict /Applications/NDM.app
   check "it answers" "$app/ndm" status
   shot 07-updated
   key q; gone || pkill -f "$app/ndm-desktop"
