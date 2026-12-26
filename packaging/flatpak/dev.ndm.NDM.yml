@@ -47,5 +47,5 @@ modules:
     sources:
       - type: git
         url: https://github.com/kryptonpust/ndm.git
-        tag: v0.0.2
+        tag: v0.0.3
       - cargo-sources.json
