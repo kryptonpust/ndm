@@ -283,6 +283,14 @@ impl Updater {
         tokio::fs::create_dir_all(&self.cfg.work_dir)
             .await
             .map_err(|e| io("couldn't make the update folder", e))?;
+        // Windows keeps the file of an installer that runs, so the last one may still be here.
+        if let Ok(old) = std::fs::read_dir(&self.cfg.work_dir) {
+            for f in old.flatten() {
+                if f.file_name().to_string_lossy().starts_with("ndm-") {
+                    let _ = std::fs::remove_file(f.path());
+                }
+            }
+        }
         let final_path = self.cfg.work_dir.join(artifact_file_name(release, art));
         let part = final_path.with_extension("part");
         let result = self.download_to(art, &part, &mut progress).await;

@@ -9,7 +9,7 @@ name = "ndm"
 productName = "NDM"
 # Reverse-DNS app id. PLACEHOLDER: needs a domain the project controls (Flathub checks it).
 identifier = "dev.ndm.NDM"
-version = "0.0.2" # build.sh checks this equals the workspace version
+version = "0.0.3" # build.sh checks this equals the workspace version
 description = "Download manager for large files, with verified publishers"
 longDescription = "NDM splits downloads into parts, resumes them after interruptions, downloads BitTorrent and magnet links, and checks the finished file, against the publisher's signed list when there is one. Includes the `ndm` command line and the background daemon."
 authors = ["The NDM authors"]
@@ -112,6 +112,53 @@ SectionEnd
 
 Section un.StopNdm
   !insertmacro StopNdm
+SectionEnd
+
+; What NDM set up for this user when asked to in Settings, where it leads to this copy.
+!macro UnlessOurs COMMAND LABEL
+  StrLen $R2 "$INSTDIR\"
+  StrCpy $R3 "${COMMAND}" 1
+  ${If} $R3 == '"'
+    StrCpy $R3 "${COMMAND}" $R2 1
+  ${Else}
+    StrCpy $R3 "${COMMAND}" $R2
+  ${EndIf}
+  StrCmp $R3 "$INSTDIR\" 0 ${LABEL}
+!macroend
+
+!macro ForgetLinks CLASS
+  ReadRegStr $R1 HKCU "Software\Classes\${CLASS}\shell\open\command" ""
+  !insertmacro UnlessOurs "$R1" keep_${CLASS}
+  DeleteRegKey HKCU "Software\Classes\${CLASS}"
+  keep_${CLASS}:
+!macroend
+
+Section un.ForgetNdm
+  ; With /P the installer of another version takes this one out first: everything stays.
+  ClearErrors
+  ${GetOptions} $CMDLINE "/P" $R0
+  IfErrors 0 forgotten
+
+  ReadRegStr $R1 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "NDM"
+  !insertmacro UnlessOurs "$R1" keep_start
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "NDM"
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "NDM"
+  keep_start:
+
+  !insertmacro ForgetLinks "magnet"
+  !insertmacro ForgetLinks "ndm"
+  !insertmacro ForgetLinks "NDM.Torrent"
+  ReadRegStr $R1 HKCU "Software\Classes\NDM.Torrent" ""
+  ReadRegStr $R0 HKCU "Software\Classes\.torrent" ""
+  ${If} $R1 == ""
+  ${AndIf} $R0 == "NDM.Torrent"
+    DeleteRegValue HKCU "Software\Classes\.torrent" ""
+  ${EndIf}
+
+  nsExec::Exec /TIMEOUT=20000 '"$INSTDIR\ndm.exe" native-host uninstall'
+  Pop $R0
+  forgotten:
+  ClearErrors
 SectionEnd
 '''
 

@@ -3004,7 +3004,7 @@ dependencies = [
 
 [[package]]
 name = "gen-theme"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "anyhow",
  "serde_json",
@@ -6525,7 +6525,7 @@ dependencies = [
 
 [[package]]
 name = "ndm-api"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "async-stream",
  "async-trait",
@@ -6557,7 +6557,7 @@ dependencies = [
 
 [[package]]
 name = "ndm-automation"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "async-trait",
  "hex",
@@ -6575,7 +6575,7 @@ dependencies = [
 
 [[package]]
 name = "ndm-cli"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "anyhow",
  "axum",
@@ -6613,7 +6613,7 @@ dependencies = [
 
 [[package]]
 name = "ndm-client"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "axum",
  "bytes",
@@ -6640,7 +6640,7 @@ dependencies = [
 
 [[package]]
 name = "ndm-daemon"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "anyhow",
  "axum",
@@ -6675,7 +6675,7 @@ dependencies = [
 
 [[package]]
 name = "ndm-desktop"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "anyhow",
  "auto-launch",
@@ -6708,7 +6708,7 @@ dependencies = [
 
 [[package]]
 name = "ndm-engine"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "async-trait",
  "axum",
@@ -6743,7 +6743,7 @@ dependencies = [
 
 [[package]]
 name = "ndm-ffi"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "async-trait",
  "axum",
@@ -6774,7 +6774,7 @@ dependencies = [
 
 [[package]]
 name = "ndm-hls"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "ndm-hls",
  "proptest",
@@ -6785,7 +6785,7 @@ dependencies = [
 
 [[package]]
 name = "ndm-install"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "tempfile",
  "thiserror 2.0.21",
@@ -6793,7 +6793,7 @@ dependencies = [
 
 [[package]]
 name = "ndm-link"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "percent-encoding",
  "tempfile",
@@ -6804,7 +6804,7 @@ dependencies = [
 
 [[package]]
 name = "ndm-mcp"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "blake3",
  "hex",
@@ -6822,7 +6822,7 @@ dependencies = [
 
 [[package]]
 name = "ndm-mesh"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -6855,7 +6855,7 @@ dependencies = [
 
 [[package]]
 name = "ndm-proto"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "directories",
  "getrandom 0.4.4",
@@ -6869,7 +6869,7 @@ dependencies = [
 
 [[package]]
 name = "ndm-publisher"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "async-trait",
  "aws-lc-rs",
@@ -6888,7 +6888,7 @@ dependencies = [
 
 [[package]]
 name = "ndm-pubtool"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -6899,7 +6899,7 @@ dependencies = [
 
 [[package]]
 name = "ndm-release"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -6917,7 +6917,7 @@ dependencies = [
 
 [[package]]
 name = "ndm-sources"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "axum",
  "html5ever",
@@ -6933,7 +6933,7 @@ dependencies = [
 
 [[package]]
 name = "ndm-store"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "fs4",
  "ndm-types",
@@ -6947,7 +6947,7 @@ dependencies = [
 
 [[package]]
 name = "ndm-swarm"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "async-trait",
  "axum",
@@ -6973,7 +6973,7 @@ dependencies = [
 
 [[package]]
 name = "ndm-together"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "async-trait",
  "axum",
@@ -7003,7 +7003,7 @@ dependencies = [
 
 [[package]]
 name = "ndm-torrent"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "async-trait",
  "librqbit",
@@ -7017,7 +7017,7 @@ dependencies = [
 
 [[package]]
 name = "ndm-types"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "base64 0.23.1",
  "blake3",
@@ -7033,7 +7033,7 @@ dependencies = [
 
 [[package]]
 name = "ndm-update"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -7056,7 +7056,7 @@ dependencies = [
 
 [[package]]
 name = "ndm-view"
-version = "0.0.2"
+version = "0.0.3"
 dependencies = [
  "fluent-bundle",
  "insta",

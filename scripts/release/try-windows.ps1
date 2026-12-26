@@ -106,10 +106,39 @@ Check 'the background service is the new one' { (Get-Item $ndm).Length -eq $size
 Check 'and answers' { Wait-For { & $ndm status *> $null; $LASTEXITCODE -eq 0 } 60 }
 Shot '07-updated' 4
 
+# What the buttons in Settings write. Magnet links belong to another program here.
+$run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$classes = 'HKCU:\Software\Classes'
+Set-ItemProperty $run 'NDM' "$exe --background"
+Set-ItemProperty $run 'NDM-other' 'C:\other\other.exe'
+foreach ($c in @('ndm', $exe), @('NDM.Torrent', $exe), @('magnet', 'C:\other\other.exe')) {
+  New-Item "$classes\$($c[0])\shell\open\command" -Force -Value "`"$($c[1])`" -- `"%1`"" | Out-Null
+  Set-Item "$classes\$($c[0])" 'test'
+}
+New-Item "$classes\.torrent" -Force -Value 'NDM.Torrent' | Out-Null
+& $ndm native-host install --browser chrome *> $null
+function Left { @(
+  (Get-ItemProperty $run).NDM
+  Get-Item "$classes\ndm", "$classes\NDM.Torrent", $key -ErrorAction SilentlyContinue
+  (Get-Item "$classes\.torrent").GetValue('') | Where-Object { $_ -eq 'NDM.Torrent' }
+) | Where-Object { $_ } }
+Check 'start at login, links and the browser helper are set' { @(Left).Count -eq 5 }
+
+# An installer of another version, opened by hand, takes the old one out like this first.
+Start-Process (Join-Path $dir 'uninstall.exe') -ArgumentList '/P' -Wait
+Check 'another version can take its place' { Wait-For { -not (Test-Path $exe) -and -not (Test-Path $ndm) } 60 }
+Start-Sleep 3
+Check 'which keeps them' { @(Left).Count -eq 5 }
+Start-Process $Setup -ArgumentList '/S' -Wait
+Start-Process $exe
+Check 'and starts' { Wait-For { (Window) -ne [IntPtr]::Zero } 60 }
+
 # With everything still running.
 Start-Process (Join-Path $dir 'uninstall.exe') -ArgumentList '/S' -Wait
 # (The uninstaller goes on from a copy of itself.)
 Check 'it uninstalls' { Wait-For { -not (Test-Path $exe) -and -not (Test-Path $ndm) } }
 Check 'its shortcuts are gone' { Wait-For { -not (Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu", ([Environment]::GetFolderPath('Desktop')) -Recurse -Filter 'NDM*.lnk') } }
+Check 'nothing of NDM is left in the settings of Windows' { Wait-For { @(Left).Count -eq 0 } }
+Check 'and what belongs to others stays' { (Get-ItemProperty $run).'NDM-other' -and (Get-Item "$classes\magnet\shell\open\command").GetValue('') -like '*other.exe*' }
 Say "finished, failed: $script:failed"
 exit $script:failed
