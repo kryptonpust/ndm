@@ -416,17 +416,39 @@ impl JobService {
         headers: Vec<(String, String)>,
         cookies: ndm_types::Cookies,
     ) -> Result<ndm_types::HlsInfo, ServiceError> {
+        self.inspect_hls_for(url, headers, cookies, None).await
+    }
+
+    /// [`JobService::inspect_hls`] for an API client.
+    pub(crate) async fn inspect_hls_for(
+        &self,
+        url: &str,
+        headers: Vec<(String, String)>,
+        cookies: ndm_types::Cookies,
+        client: Option<&ClientToken>,
+    ) -> Result<ndm_types::HlsInfo, ServiceError> {
         let Source::Hls { url, .. } =
             Source::hls(url, None).map_err(|e| ServiceError::BadRequest(e.to_string()))?
         else {
             return Err(ServiceError::BadRequest("not a playlist address".into()));
         };
-        refuse_closed(url.as_str(), &headers)?;
+        if !self.takes_youtube(url.as_str(), client) {
+            refuse_closed(url.as_str(), &headers)?;
+        }
         self.inner
             .engine
             .inspect_hls(&url, headers, cookies)
             .await
             .map_err(|e| ServiceError::BadRequest(e.to_string()))
+    }
+
+    /// Is `url` a YouTube video that `client` may have? Only the person at this computer
+    /// may, in the app or on the command line, and only where the engine takes them: not
+    /// the browser extension, an agent, another device or a rule.
+    fn takes_youtube(&self, url: &str, client: Option<&ClientToken>) -> bool {
+        self.inner.engine.takes_youtube()
+            && client.is_some_and(|c| matches!(c.scope, ClientScope::Ui | ClientScope::Cli))
+            && ndm_types::youtube_page(url).is_some_and(|page| page.as_str() == url)
     }
 
     /// Set the speed caps of a job (both replace what was there).
@@ -700,6 +722,11 @@ impl JobService {
         client: Option<&ClientToken>,
     ) -> Result<SubmitResponse, ServiceError> {
         validate_request(&request)?;
+        if let Source::Hls { url, .. } = &request.source
+            && !self.takes_youtube(url.as_str(), client)
+        {
+            refuse_closed(url.as_str(), &request.headers)?;
+        }
         if let Some(a) = &automation {
             Self::check_automation(a)?;
         }
@@ -912,6 +939,7 @@ impl JobService {
         if let Some(f) = file.as_ref().filter(|_| !finished) {
             // What a download done with other devices keeps beside the partial file.
             let _ = std::fs::remove_file(ndm_engine::together::journal_of(f));
+            let _ = std::fs::remove_dir_all(ndm_engine::youtube_work_dir(f));
         }
         match self.inner.store.delete_job(job.id) {
             Ok(()) | Err(StoreError::NotFound(_)) => {}
@@ -1428,6 +1456,8 @@ fn apply_torrent_settings(engine: &Engine, s: &Settings) {
     });
     engine.set_file_checks(s.checks.site_manifest, s.checks.checksum_files);
     engine.set_hash_files(s.checks.compute_hashes);
+    #[cfg(not(target_os = "android"))]
+    engine.set_yt_dlp_updates(s.update_yt_dlp);
 }
 
 /// A torrent source must be what it says it is: the info-hash is recomputed
@@ -1478,7 +1508,6 @@ fn validate_source(source: &Source) -> Result<(), ServiceError> {
     Ok(())
 }
 
-/// Reject requests the daemon cannot interpret (it has no meaningful working directory).
 /// Videos of some sites are never taken, whichever app asks.
 fn refuse_closed(url: &str, headers: &[(String, String)]) -> Result<(), ServiceError> {
     let from = headers
@@ -1492,6 +1521,7 @@ fn refuse_closed(url: &str, headers: &[(String, String)]) -> Result<(), ServiceE
     Ok(())
 }
 
+/// Reject requests the daemon cannot interpret (it has no meaningful working directory).
 fn validate_request(req: &JobRequest) -> Result<(), ServiceError> {
     validate_source(&req.source)?;
     if req.source.is_torrent() {
@@ -1516,9 +1546,6 @@ fn validate_request(req: &JobRequest) -> Result<(), ServiceError> {
                 "an expected digest does not apply to a torrent (its pieces are verified by the torrent itself)".into(),
             ));
         }
-    }
-    if let Source::Hls { url, .. } = &req.source {
-        refuse_closed(url.as_str(), &req.headers)?;
     }
     if req.source.is_hls() && !req.mirrors.is_empty() {
         return Err(ServiceError::BadRequest(

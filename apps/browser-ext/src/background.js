@@ -2,7 +2,7 @@
 // Captures downloads and hands them to NDM through the native messaging host.
 
 import { foundOn, listen, repaint, startFinder } from "./lib/finder.js";
-import { api, HostError, sendOnce } from "./lib/host.js";
+import { api, HostError, sayHere, sendOnce } from "./lib/host.js";
 import { buildAddMessage, decide, isDangerous, isHttp, matchRefresh, hostOf, siteOf } from "./lib/logic.js";
 import {
   cookiesFor,
@@ -275,6 +275,7 @@ api.downloads.onChanged.addListener((delta) => {
 });
 
 api.runtime.onInstalled.addListener(() => {
+  sayHere();
   api.contextMenus.removeAll(() => {
     api.contextMenus.create({
       id: MENU_ID,
@@ -326,6 +327,7 @@ api.runtime.onMessage.addListener((msg, _sender, reply) => {
 
 // A browser restart forgets download ids: drop questions about downloads that are gone.
 api.runtime.onStartup.addListener(async () => {
+  sayHere();
   const list = await getPending();
   const keep = [];
   for (const p of list) {

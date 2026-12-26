@@ -1,5 +1,6 @@
 //! Engine configuration. Every timing is injectable so tests run in milliseconds.
 
+use std::path::PathBuf;
 use std::time::Duration;
 
 use crate::cas::CacheConfig;
@@ -75,6 +76,20 @@ pub struct EngineConfig {
     /// A torrent with less than this left to fetch gets no help from other devices: they
     /// would hardly have begun when it is done.
     pub together_torrent_min_size: u64,
+    /// Take YouTube videos, through `yt-dlp`. `None`: that
+    /// site is closed. Only the desktop programs set it; the Android build has no code
+    /// for it.
+    pub youtube: Option<YouTubeConfig>,
+}
+
+/// How YouTube videos are taken.
+#[derive(Debug, Clone, Default)]
+pub struct YouTubeConfig {
+    /// The `yt-dlp` program to use, whatever else there is.
+    pub program: Option<PathBuf>,
+    /// A folder for NDM's own `yt-dlp`, which is then fetched when it is needed and kept
+    /// up to date. `None`: only what is in the usual places.
+    pub keep_in: Option<PathBuf>,
 }
 
 /// Which file checks run, and the test hook that lets them run over plain HTTP. The
@@ -133,6 +148,7 @@ impl Default for EngineConfig {
             file_checks: FileChecksConfig::default(),
             together_min_size: crate::together::MIN_SIZE,
             together_torrent_min_size: 256 << 20,
+            youtube: None,
         }
     }
 }

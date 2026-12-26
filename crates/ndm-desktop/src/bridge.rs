@@ -8,6 +8,8 @@ mod devices;
 pub use devices::{DeviceCmd, DeviceMsg};
 
 use std::ffi::OsString;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -100,6 +102,8 @@ pub struct SettingsPatch {
     pub upload: Option<Option<u32>>,
     /// File checks: `site_manifest` and `checksum_files`.
     pub checks: Option<ndm_proto::ChecksSettings>,
+    /// Keep `yt-dlp` up to date.
+    pub update_yt_dlp: Option<bool>,
 }
 
 /// What the UI asks the daemon to do. Jobs are named by their daemon key.
@@ -158,7 +162,7 @@ pub enum Cmd {
     LoadSystem,
     /// Make NDM the default for magnet links, ndm: links and `.torrent` files.
     MakeDefault,
-    /// Install or remove the native host for one browser (`ndm native-host`).
+    /// Add the extension to a browser, or take it away (`ndm native-host`).
     NativeHost {
         /// `chrome`, `firefox`, ...
         browser: String,
@@ -365,7 +369,7 @@ async fn do_command(cmd: Cmd, client: Option<Client>, tx: UnboundedSender<Msg>) 
     // Things about this computer, not the daemon.
     match cmd {
         Cmd::LoadSystem => {
-            let _ = tx.send(Msg::System(Box::new(system_info().await)));
+            send_system(tx).await;
         }
         Cmd::MakeDefault => {
             let r = tokio::task::spawn_blocking(|| {
@@ -382,21 +386,33 @@ async fn do_command(cmd: Cmd, client: Option<Client>, tx: UnboundedSender<Msg>) 
             if let Err(e) = r {
                 let _ = tx.send(Msg::Error(e));
             }
-            let _ = tx.send(Msg::System(Box::new(system_info().await)));
+            send_system(tx).await;
         }
         Cmd::NativeHost { browser, install } => {
-            let verb = if install { "install" } else { "uninstall" };
+            // The system may be asking for the password: a second click asks no second time.
+            static BUSY: AtomicBool = AtomicBool::new(false);
+            if BUSY.swap(true, Ordering::AcqRel) {
+                return;
+            }
+            let verb = if install {
+                "add-extension"
+            } else {
+                "remove-extension"
+            };
             let out = ndm_command()
                 .args(["native-host", verb, "--browser", &browser])
                 .stdin(std::process::Stdio::null())
                 .output()
                 .await;
+            BUSY.store(false, Ordering::Release);
             match out {
-                Ok(o) if o.status.success() => {}
+                // 10: the person closed the password question.
+                Ok(o) if o.status.success() || o.status.code() == Some(10) => {}
                 Ok(o) => {
                     let why = String::from_utf8_lossy(&o.stderr).trim().to_owned();
                     let _ = tx.send(Msg::Error(format!(
-                        "Couldn't {verb} the browser helper{}",
+                        "Couldn't {} the browser extension{}",
+                        if install { "add" } else { "remove" },
                         if why.is_empty() {
                             String::new()
                         } else {
@@ -408,7 +424,7 @@ async fn do_command(cmd: Cmd, client: Option<Client>, tx: UnboundedSender<Msg>) 
                     let _ = tx.send(Msg::Error(format!("Couldn't run ndm: {e}")));
                 }
             }
-            let _ = tx.send(Msg::System(Box::new(system_info().await)));
+            send_system(tx).await;
         }
         Cmd::StartAtLogin(on) => {
             if let Err(e) = set_start_at_login(on).await {
@@ -417,6 +433,42 @@ async fn do_command(cmd: Cmd, client: Option<Client>, tx: UnboundedSender<Msg>) 
         }
         other => do_daemon_command(other, client, tx).await,
     }
+}
+
+/// Send how links and browsers stand, and go on doing so while a browser's extension is
+/// expected: it reports by leaving a file (`ndm native-host`), looked for once a second.
+async fn send_system(tx: UnboundedSender<Msg>) {
+    static WATCHING: AtomicBool = AtomicBool::new(false);
+    let waiting = |i: &SystemInfo| -> Vec<PathBuf> {
+        let dir = crate::heal::launcher_dir().unwrap_or_default();
+        i.browsers
+            .iter()
+            .filter(|b| b.state.waiting())
+            .map(|b| dir.join(format!("heard-{}", b.key)))
+            .collect()
+    };
+    let info = system_info().await;
+    let mut files = waiting(&info);
+    if tx.send(Msg::System(Box::new(info))).is_err()
+        || files.is_empty()
+        || WATCHING.swap(true, Ordering::AcqRel)
+    {
+        return;
+    }
+    // Half an hour; opening Settings again starts anew.
+    for second in 1..=1800 {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        // Now and then also what changed otherwise: another browser added meanwhile, or removed.
+        if second % 15 != 0 && !files.iter().any(|f| f.exists()) {
+            continue;
+        }
+        let info = system_info().await;
+        files = waiting(&info);
+        if tx.send(Msg::System(Box::new(info))).is_err() || files.is_empty() {
+            break;
+        }
+    }
+    WATCHING.store(false, Ordering::Release);
 }
 
 /// The `ndm` program, without a console window of its own on Windows.
@@ -476,7 +528,15 @@ async fn system_info() -> SystemInfo {
                     key: v["browser"].as_str().unwrap_or_default().to_owned(),
                     name: v["name"].as_str().unwrap_or_default().to_owned(),
                     detected: v["detected"].as_bool().unwrap_or(false),
-                    installed: v["installed"].as_bool().unwrap_or(false),
+                    state: ndm_view::BrowserState::from_word(
+                        v["state"].as_str().unwrap_or_default(),
+                    ),
+                    can_add: v["browser"] != "firefox",
+                    one_click: v["one_click"].as_bool().unwrap_or(false),
+                    update: v["update"].as_bool().unwrap_or(false),
+                    folder: v["folder"].as_str().unwrap_or_default().to_owned(),
+                    page: v["page"].as_str().unwrap_or_default().to_owned(),
+                    system: ndm_view::System::current(),
                 });
             }
         }
@@ -595,6 +655,9 @@ async fn do_daemon_command(cmd: Cmd, client: Option<Client>, tx: UnboundedSender
                 }
                 if let Some(v) = p.checks {
                     s.checks = v;
+                }
+                if let Some(v) = p.update_yt_dlp {
+                    s.update_yt_dlp = v;
                 }
                 match client.set_settings(&s).await {
                     Ok(s) => {
@@ -845,11 +908,14 @@ fn source_of(
         Source::torrent_file(&bytes).map_err(|e| e.to_string())
     } else if url.to_ascii_lowercase().starts_with("magnet:") {
         Source::magnet(url).map_err(|e| e.to_string())
-    } else if ndm_view::video::is_playlist(url) {
+    } else if let Some(url) = ndm_types::youtube_page(url)
+        .map(String::from)
+        .or_else(|| ndm_view::video::is_playlist(url).then(|| url.to_owned()))
+    {
         let (height, name) = video.map_or((Some(ndm_view::video::USUAL_HEIGHT), None), |v| {
             (v.height, v.name)
         });
-        let mut source = Source::hls(url, height).map_err(|e| e.to_string())?;
+        let mut source = Source::hls(&url, height).map_err(|e| e.to_string())?;
         if let Source::Hls { name: called, .. } = &mut source {
             *called = name;
         }

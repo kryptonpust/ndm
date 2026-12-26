@@ -234,6 +234,8 @@ pub struct AddForm {
     video: VideoLook,
     /// The torrent in the file list is a private one.
     private: bool,
+    /// Take YouTube videos ([`AddForm::with_youtube`]).
+    youtube: bool,
 }
 
 /// The line under the link field.
@@ -256,7 +258,20 @@ impl AddForm {
             schedule: Schedule::default(),
             video: VideoLook::None,
             private: false,
+            youtube: false,
         }
+    }
+
+    /// Take YouTube videos too: for the desktop app, whose service can get them.
+    pub fn with_youtube(mut self) -> Self {
+        self.youtube = true;
+        self
+    }
+
+    /// The one address of the YouTube video behind `url`, where those are taken.
+    fn youtube(&self, url: &str) -> Option<String> {
+        let page = self.youtube.then(|| ndm_types::youtube_page(url))?;
+        page.map(String::from)
     }
 
     /// The "When" section: now, at a time or in the window, and the two conditions.
@@ -321,10 +336,10 @@ impl AddForm {
         if self.torrent_file.is_some() {
             return None;
         }
-        parse_link(&self.link)
-            .ok()
-            .map(|p| p.url)
-            .filter(|u| video::is_playlist(u))
+        parse_link(&self.link).ok().and_then(|p| {
+            self.youtube(&p.url)
+                .or_else(|| video::is_playlist(&p.url).then_some(p.url))
+        })
     }
 
     /// What is known about that video.
@@ -340,7 +355,7 @@ impl AddForm {
         if self.video != VideoLook::None {
             return None;
         }
-        if video::is_closed(&url) {
+        if self.youtube(&url).is_none() && video::is_closed(&url) {
             self.video = VideoLook::Refused(strings.t("video-closed"));
             return None;
         }
@@ -559,7 +574,9 @@ impl AddForm {
         }
         match &self.video {
             VideoLook::Asking { slow } => {
-                let id = if *slow {
+                let id = if *slow && self.youtube(&self.link).is_some() {
+                    "video-looking-slow-youtube"
+                } else if *slow {
                     "video-looking-slow"
                 } else {
                     "video-looking"
@@ -829,6 +846,21 @@ mod tests {
         f.set_link("https://youtube.com/a.m3u8");
         assert_eq!(f.begin_video(&s), None);
         assert_eq!(f.link_hint(&s).unwrap().run.text, s.t("video-closed"));
+        // A YouTube video is a video only where the app takes them.
+        f.set_link("https://youtu.be/jNQXAC9IVRw?t=5");
+        assert_eq!(f.begin_video(&s), None);
+        let mut desktop = AddForm::new("/dl").with_youtube();
+        desktop.set_link("https://youtu.be/jNQXAC9IVRw?t=5");
+        let page = "https://www.youtube.com/watch?v=jNQXAC9IVRw";
+        assert_eq!(desktop.begin_video(&s).as_deref(), Some(page));
+        desktop.video_slow();
+        let slow = desktop.link_hint(&s).unwrap().run.text;
+        assert_eq!(slow, s.t("video-looking-slow-youtube"));
+        assert!(!desktop.offers_all_devices() && !desktop.offers_play_early());
+        desktop.set_video(&s, page, Ok(info(None)));
+        assert_eq!(chosen(&desktop).height, Some(720));
+        desktop.set_link("https://youtube.com/a.m3u8");
+        assert_eq!(desktop.begin_video(&s), None);
         f.set_link("https://x.org/a.mp4");
         assert_eq!(f.begin_video(&s), None);
         assert!(f.can_submit() && f.submit(&s, None).unwrap().video.is_none());

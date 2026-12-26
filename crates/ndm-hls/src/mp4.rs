@@ -93,7 +93,7 @@ fn child<'a>(body: &'a [u8], kind: &[u8; 4]) -> Result<Mp4Box<'a>, HlsError> {
 }
 
 /// A box around `body`.
-fn boxed(kind: [u8; 4], body: &[u8]) -> Result<Vec<u8>, HlsError> {
+pub(crate) fn boxed(kind: [u8; 4], body: &[u8]) -> Result<Vec<u8>, HlsError> {
     let size = u32::try_from(body.len() + 8).map_err(|_| HlsError::TooLarge)?;
     let mut out = Vec::with_capacity(body.len() + 8);
     out.extend_from_slice(&size.to_be_bytes());
@@ -298,6 +298,75 @@ fn renumber_trex(trex: &[u8], id: u32) -> Result<Vec<u8>, HlsError> {
     Ok(out)
 }
 
+/// What tells the time of a track's fragments.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Timing {
+    /// Units in a second.
+    pub(crate) timescale: u32,
+    /// How long a sample lasts that does not say.
+    default_duration: u32,
+}
+
+impl Timing {
+    /// Of the only track of an initialisation section.
+    pub(crate) fn of(init: &[u8]) -> Result<Self, HlsError> {
+        let moov = child(init, b"moov")?;
+        let trak = child(moov.body, b"trak")?;
+        let mdhd = child(child(trak.body, b"mdia")?.body, b"mdhd")?.body;
+        let timescale = u32_at(mdhd, if version(mdhd)? == 1 { 20 } else { 12 })?;
+        if timescale == 0 {
+            return Err(bad("a timescale of zero"));
+        }
+        let mvex = child(moov.body, b"mvex").map_err(|_| bad("not a fragmented MP4"))?;
+        Ok(Self {
+            timescale,
+            default_duration: u32_at(child(mvex.body, b"trex")?.body, 12)?,
+        })
+    }
+
+    /// When a fragment (its `moof` box) begins, if it says so, and how long it lasts.
+    pub(crate) fn fragment(&self, moof: &[u8]) -> Result<(Option<u64>, u64), HlsError> {
+        let traf = child(child(moof, b"moof")?.body, b"traf")?;
+        let inside = boxes(traf.body)?;
+        let tfhd = find(&inside, b"tfhd")
+            .ok_or_else(|| bad("no tfhd box"))?
+            .body;
+        let flags = u32_at(tfhd, 0)?;
+        let mut default = self.default_duration;
+        if flags & DEFAULT_DURATION != 0 {
+            let before = [(BASE_DATA_OFFSET, 8), (SAMPLE_DESCRIPTION, 4)];
+            let skip: usize = before
+                .iter()
+                .map(|&(f, n)| if flags & f != 0 { n } else { 0 })
+                .sum();
+            default = u32_at(tfhd, 8 + skip)?;
+        }
+        let start = match find(&inside, b"tfdt") {
+            Some(t) if version(t.body)? == 1 => Some(u64_at(t.body, 4)?),
+            Some(t) => Some(u64::from(u32_at(t.body, 4)?)),
+            None => None,
+        };
+        let mut lasts = 0u64;
+        for run in inside.iter().filter(|b| b.kind == *b"trun") {
+            let flags = u32_at(run.body, 0)?;
+            let count = u32_at(run.body, 4)?;
+            if flags & DURATIONS == 0 {
+                lasts = lasts.saturating_add(u64::from(count) * u64::from(default));
+                continue;
+            }
+            let four = |f: u32| if flags & f != 0 { 4 } else { 0 };
+            let each = 4 + four(SIZES) + four(SAMPLE_FLAGS) + four(COMPOSITION);
+            let mut at = 8 + four(DATA_OFFSET) + four(FIRST_FLAGS);
+            // Ends at the latest where the box does.
+            for _ in 0..count {
+                lasts = lasts.saturating_add(u64::from(u32_at(run.body, at)?));
+                at += each;
+            }
+        }
+        Ok((start, lasts))
+    }
+}
+
 /// Which input a fragment comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Side {
@@ -327,6 +396,15 @@ impl Joiner {
 /// One initialisation section with the picture of `video` as track 1 and the sound of
 /// `audio` as track 2.
 pub fn join_init(video: &[u8], audio: &[u8]) -> Result<(Vec<u8>, Joiner), HlsError> {
+    join_init_lasting(video, audio, None)
+}
+
+/// [`join_init`], saying how many seconds the whole lasts if that is known.
+pub fn join_init_lasting(
+    video: &[u8],
+    audio: &[u8],
+    seconds: Option<f64>,
+) -> Result<(Vec<u8>, Joiner), HlsError> {
     let v = read_track(video, *b"vide")?;
     let a = read_track(audio, *b"soun")?;
     let mut mvhd = v.mvhd.clone();
@@ -349,7 +427,14 @@ pub fn join_init(video: &[u8], audio: &[u8]) -> Result<(Vec<u8>, Joiner), HlsErr
         a.movie_timescale,
         v.movie_timescale,
     )?);
-    let mut mvex = renumber_trex(&v.trex, 1)?;
+    let mut mvex = Vec::new();
+    if let Some(s) = seconds {
+        let lasts = (s * f64::from(v.movie_timescale)) as u64;
+        let mut mehd = vec![1, 0, 0, 0];
+        mehd.extend(lasts.to_be_bytes());
+        mvex.extend(boxed(*b"mehd", &mehd)?);
+    }
+    mvex.extend(renumber_trex(&v.trex, 1)?);
     mvex.extend(renumber_trex(&a.trex, 2)?);
     moov.extend(boxed(*b"mvex", &mvex)?);
 
@@ -677,7 +762,7 @@ pub fn sidx_pieces(data: &[u8], at: u64) -> Result<Vec<(ByteRange, f64)>, HlsErr
 }
 
 /// Boxes that describe one piece on its own and would be wrong in a joined file.
-fn dropped(kind: &[u8; 4]) -> bool {
+pub(crate) fn dropped(kind: &[u8; 4]) -> bool {
     matches!(
         kind,
         b"styp" | b"sidx" | b"ssix" | b"emsg" | b"prft" | b"ftyp" | b"moov"

@@ -1,4 +1,4 @@
-# Builds the Mac app, installs it from its disk image, uses it (scripts/release/try-mac.sh) and
+# For Apple chips and for Intel: builds the Mac app, installs it from its disk image, uses it (scripts/release/try-mac.sh) and
 # takes pictures of its window. Started by hand. The app is not signed: for testing only.
 name: mac-app
 on:
@@ -10,8 +10,14 @@ env:
   CARGO_INCREMENTAL: 0
 jobs:
   build:
-    runs-on: macos-latest
-    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, chip: arm64, file: aarch64 }
+          - { os: macos-15-intel, chip: x86_64, file: x64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
@@ -24,6 +30,8 @@ jobs:
       - name: Install it from the disk image
         run: |
           sw_vers; uname -m
+          # The update list (scripts/release/feed.sh) goes by the name.
+          ls dist/*_${{ matrix.file }}.dmg
           shasum -a 256 dist/*.dmg
           mkdir "$RUNNER_TEMP/dmg" "$RUNNER_TEMP/shots"
           # As NDM's own updater does; it must not ask anything.
@@ -32,6 +40,11 @@ jobs:
           cp -R "$RUNNER_TEMP/dmg/NDM.app" /Applications/
           hdiutil detach "$RUNNER_TEMP/dmg"
           ls -la /Applications/NDM.app/Contents/MacOS
+          for p in ndm ndm-desktop; do
+            [ "$(lipo -archs /Applications/NDM.app/Contents/MacOS/$p)" = ${{ matrix.chip }} ]
+            # The oldest macOS it starts on, as Info.plist promises.
+            vtool -show-build /Applications/NDM.app/Contents/MacOS/$p | grep -E 'minos|version'
+          done
           plutil -p /Applications/NDM.app/Contents/Info.plist
           /Applications/NDM.app/Contents/MacOS/ndm --version
       - name: Its seal is whole
@@ -61,7 +74,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: ndm-mac-unsigned
+          name: ndm-mac-${{ matrix.file }}-unsigned
           path: |
             dist/*.dmg
             ${{ runner.temp }}/shots

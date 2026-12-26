@@ -112,6 +112,28 @@ recovers by itself. Tests: `crates/ndm-cli/tests/upgrade.rs` (fake old daemon + 
 8. **Licences**: run `scripts/release/notices.py` after any change of dependencies. It writes the GPL and the texts of everything shipped into one file for each app; `build.sh` stops if that is out of date.
 9. Run `scripts/release/build.sh`, `test-linux.sh`, `feed.sh`; upload files, then the feed last.
 
+## The other program NDM keeps: `yt-dlp`
+
+`ndm-engine/src/ytdlp.rs`, desktop only. YouTube turns away a `yt-dlp` that is some months old, so NDM keeps its own in
+`yt-dlp/` beside its database. Nothing is fetched before somebody adds a YouTube video; after that it looks for a new
+version about once a day, in the background, and at once when YouTube refuses the one it has.
+
+- **Trust**: only the project's signing key, built in: RSA 4096, OpenPGP
+  `AC0CBBE6848D6A873464AF4E57CF65933B5A7581`. It is the same key on keys.openpgp.org and in the project's repository, and it
+  signed the releases from 2023.03.04 to 2026.12.12 that were checked. The key is never fetched, and neither GitHub nor TLS is trusted
+  for what a file is.
+- **Chain**: signature, then `SHA2-256SUMS`, then the SHA-256 under the build's exact name. Checked again before each use.
+- **No way back**: the time in the signature may not be older than that of the copy there is, nor than 2026.12.12.
+- **Placing**: a folder of its own (0700) per version, put in place by a rename once the program has started and said its
+  version. The last but one stays.
+- **Which one is used**: `NDM_YT_DLP`, then NDM's own, then the person's. Until NDM has its own, the person's is used if
+  it is less than three months old. With the setting off (`update_yt_dlp`) the person's comes first.
+- **If the project changes its key**, updates stop, with "the signature of the new yt-dlp is not right" in the log and the
+  copy there is still in use. A new NDM has to bring the new key (`KEY`), after checking it in more than one place.
+- **No `ffmpeg`**: `yt-dlp` only fetches the streams, and `ndm_hls::join_files` puts picture and sound together. So only MP4
+  streams are taken (H.264, AV1, and VP9 in pieces). There is nothing else to fetch or to trust.
+- **Not proof against**: a stolen key of the project, or somebody who can hide that there is a newer version.
+
 ## What is not covered
 
 - The Windows and macOS installers and a whole update (with a throwaway key and a feed on the same computer) are tried on GitHub's computers (`windows-installer.yml`, `mac-app.yml`), unsigned; only the buttons of the app are not pressed there.

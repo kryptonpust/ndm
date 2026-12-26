@@ -101,6 +101,9 @@ struct Inner {
     job_limits: Mutex<HashMap<JobId, Arc<crate::limits::LiveLimit>>>,
     /// Ends the attempt of a running HTTP job when the choice of devices changes.
     switches: Mutex<HashMap<JobId, CancellationToken>>,
+    /// NDM's own `yt-dlp`.
+    #[cfg(not(target_os = "android"))]
+    yt_dlp: Option<Arc<crate::ytdlp::Keeper>>,
 }
 
 /// Forgets a running job's switch however the job ends.
@@ -136,6 +139,10 @@ mod hls;
 pub use hls::GrowingFile;
 mod torrent;
 mod torrent_together;
+#[cfg(not(target_os = "android"))]
+mod youtube;
+#[cfg(not(target_os = "android"))]
+pub(crate) use youtube::{RUNNING as YT_DLP_RUNNING, command as yt_dlp_command};
 
 pub use torrent_together::{TorrentHelpJob, TorrentNow};
 
@@ -190,8 +197,19 @@ impl Engine {
         let cas = cfg.cache.clone().map(|c| Cas::new(store.clone(), c));
         let file_checks = file_checks::FileChecks::new(&cfg, &store)
             .map_err(|e| EngineError::ClientSetup(e.to_string()))?;
+        #[cfg(not(target_os = "android"))]
+        let yt_dlp = cfg
+            .youtube
+            .as_ref()
+            .and_then(|y| y.keep_in.clone())
+            .map(|dir| crate::ytdlp::Keeper::new(dir, cfg.no_proxy, &cfg.user_agent))
+            .transpose()
+            .map_err(|e| EngineError::ClientSetup(e.to_string()))?
+            .map(Arc::new);
         Ok(Self {
             inner: Arc::new(Inner {
+                #[cfg(not(target_os = "android"))]
+                yt_dlp,
                 cfg: Arc::new(cfg),
                 store,
                 cas,
@@ -222,6 +240,11 @@ impl Engine {
     /// The global download cap in force (bytes per second; `None` = unlimited).
     pub fn global_bytes_per_sec(&self) -> Option<u64> {
         self.inner.global_bw.get()
+    }
+
+    /// Does this engine take YouTube videos ([`EngineConfig::youtube`])?
+    pub fn takes_youtube(&self) -> bool {
+        cfg!(not(target_os = "android")) && self.inner.cfg.youtube.is_some()
     }
 
     /// The content-addressed cache, if one is configured.
@@ -365,8 +388,9 @@ impl Engine {
             }
             let (engine, cancel, id) = (self.clone(), cancel.clone(), job.id);
             running.spawn(async move {
-                let _running = engine.inner.running_jobs.enter();
+                let running = engine.inner.running_jobs.enter();
                 let r = engine.run_job(id, cancel, tx).await;
+                drop(running); // before another may start
                 drop(permit);
                 (id, r)
             });
@@ -615,6 +639,18 @@ impl Engine {
         let url = match record.request.source.clone() {
             Source::Http { url } => url,
             Source::Hls { url, height, .. } => {
+                if let Some(page) = ndm_types::youtube_page(url.as_str()) {
+                    #[cfg(not(target_os = "android"))]
+                    return self
+                        .run_youtube_job(record, page, height, cancel, progress)
+                        .await;
+                    #[cfg(target_os = "android")]
+                    {
+                        let why = format!("{page} cannot be taken here");
+                        let err = JobError::new(ErrorClass::Permanent, why);
+                        return self.fail(id, &record, None, err);
+                    }
+                }
                 return self
                     .run_hls_job(record, url, height, cancel, progress)
                     .await;
@@ -1305,6 +1341,7 @@ impl Engine {
         {
             let _ = std::fs::remove_file(&r.part_path);
             let _ = std::fs::remove_file(journal_of(&r.part_path));
+            let _ = std::fs::remove_dir_all(youtube_work_dir(&r.part_path));
             self.inner.store.replace_segments(id, &[])?;
         }
         self.inner
@@ -1550,6 +1587,13 @@ async fn sync_part(file: &Arc<File>, size: u64) -> std::io::Result<()> {
     })
     .await
     .map_err(std::io::Error::other)?
+}
+
+/// What `yt-dlp` has fetched of a video, beside the download's part file.
+pub fn youtube_work_dir(part: &Path) -> PathBuf {
+    let mut name = part.as_os_str().to_owned();
+    name.push(".video");
+    name.into()
 }
 
 /// Open the `.part` file; `fresh` truncates and preallocates.

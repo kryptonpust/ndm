@@ -29,7 +29,14 @@ OS=linux
 ARGS=()
 for f in dist/*.AppImage; do [ -e "$f" ] && ARGS+=(--artifact "$OS:$ARCH:appimage:$f"); done
 for f in dist/*-setup.exe; do [ -e "$f" ] && ARGS+=(--artifact "windows:x86_64:nsis:$f"); done
-for f in dist/*.dmg; do [ -e "$f" ] && ARGS+=(--artifact "macos:aarch64:dmg:$f"); done
+for f in dist/*.dmg; do
+  [ -e "$f" ] || continue
+  case "$f" in
+    *_aarch64.dmg) ARGS+=(--artifact "macos:aarch64:dmg:$f") ;;
+    *_x64.dmg) ARGS+=(--artifact "macos:x86_64:dmg:$f") ;;
+    *) echo "$f: for which Macs? (_aarch64.dmg or _x64.dmg)" >&2; exit 1 ;;
+  esac
+done
 [ ${#ARGS[@]} -gt 0 ] || { echo "no self-installable artifacts in dist/" >&2; exit 1; }
 
 cargo run --profile dist --locked -q -p ndm-release -- feed --key "$KEY" --channel "$CHANNEL" \

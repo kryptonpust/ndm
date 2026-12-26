@@ -6578,6 +6578,7 @@ name = "ndm-cli"
 version = "0.0.3"
 dependencies = [
  "anyhow",
+ "aws-lc-rs",
  "axum",
  "blake3",
  "bytes",
@@ -6585,6 +6586,7 @@ dependencies = [
  "directories",
  "futures",
  "hex",
+ "ndm-api",
  "ndm-automation",
  "ndm-client",
  "ndm-daemon",
@@ -6711,6 +6713,7 @@ name = "ndm-engine"
 version = "0.0.3"
 dependencies = [
  "async-trait",
+ "aws-lc-rs",
  "axum",
  "backon",
  "base64 0.23.1",

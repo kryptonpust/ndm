@@ -1,6 +1,6 @@
 // Talking to `ndm native-host` (native messaging). Works in Chromium and Firefox.
 
-import { HOST_NAME, PROTOCOL, classifyHostError } from "./logic.js";
+import { HOST_NAME, PROTOCOL, browserKey, classifyHostError } from "./logic.js";
 
 export const api = globalThis.browser ?? globalThis.chrome;
 
@@ -114,7 +114,7 @@ export class HostPort {
 
 /** Handshake: is the host new enough, and does it reach the daemon? */
 export async function hello(call) {
-  const r = await call({ type: "hello" });
+  const r = await call({ type: "hello", browser: browserKey() });
   if (r.protocol !== PROTOCOL) {
     throw new HostError(
       "host_version",
@@ -123,4 +123,9 @@ export async function hello(call) {
   }
   if (r.daemon && r.daemon.ok === false) throw new HostError(r.daemon.code ?? "daemon_unavailable", r.daemon.message);
   return r;
+}
+
+/** Tell NDM that the extension is there, so its Settings can say so. Nobody waits for the answer. */
+export function sayHere() {
+  sendOnce({ type: "here", browser: browserKey() }).catch(() => {});
 }

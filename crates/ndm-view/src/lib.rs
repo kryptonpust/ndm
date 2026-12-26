@@ -74,9 +74,9 @@ pub use schedule::{
 };
 pub use segments::{Piece, Segment, Who};
 pub use settings::{
-    BrowserInput, ChannelVm, LinksInput, SeedMode, SettingsInput, SettingsVm, UpdatesInput,
-    UpdatesVm, parse_connections, parse_max_jobs, parse_minutes, parse_ratio_percent,
-    parse_speed_mb,
+    BrowserInput, BrowserState, ChannelVm, LinksInput, SeedMode, SettingsInput, SettingsVm,
+    StepsVm, System, UpdatesInput, UpdatesVm, parse_connections, parse_max_jobs, parse_minutes,
+    parse_ratio_percent, parse_speed_mb,
 };
 pub use strings::{Arg, Strings};
 pub use update::{UpdateAction, UpdateHow, UpdateState, UpdateVm};

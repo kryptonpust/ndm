@@ -16,7 +16,7 @@ site sends in pieces (HLS).
 | DASH (`.mpd`) with an end, in MP4 pieces or one MP4 file per track | Takes it, like HLS |
 | DASH in WebM or TS only, or in several periods | Says that it cannot yet |
 | DRM (Widevine, PlayReady, FairPlay) | Never |
-| YouTube, and pages that show its player | Never offered, in any build for a store |
+| YouTube, and pages that show its player | Not in the Android app or the browser extension. The desktop app and `ndm get` take single videos through `yt-dlp`, which NDM keeps up to date (`docs/updater.md`); it joins picture and sound itself |
 
 There are no rules for single sites: NDM offers only what a page openly asks for while the
 person watches it.
@@ -27,7 +27,8 @@ person watches it.
   video by name or type, for this page only, and nothing is sent anywhere or kept.
 - "Video found" shows when there is one; the person chooses it, and its quality for HLS.
 - Off on YouTube's hosts (`youtube.com`, `youtu.be`, `youtube-nocookie.com`,
-  `googlevideo.com`, `ytimg.com`), also when its player is embedded elsewhere.
+  `googlevideo.com`, `ytimg.com`), also when its player is embedded elsewhere. The desktop app's
+  add dialog and `ndm get` are the exception (`engine/youtube.rs`).
 
 ## The page view is private
 

@@ -11,6 +11,7 @@ name = "ndm"
 path = "src/main.rs"
 
 [dependencies]
+ndm-api.workspace = true
 ndm-types.workspace = true
 ndm-store.workspace = true
 ndm-engine.workspace = true
@@ -26,6 +27,7 @@ ndm-view.workspace = true
 ndm-daemon.workspace = true
 ndm-torrent = { workspace = true, features = ["librqbit"] }
 anyhow.workspace = true
+aws-lc-rs.workspace = true
 directories.workspace = true
 serde.workspace = true
 serde_json.workspace = true

@@ -9,7 +9,7 @@ use clap::ValueEnum;
 use ndm_install::start::{self, LAUNCHER_DIR, LAUNCHER_NAME, Start, sh_quote};
 use serde_json::json;
 
-use super::{InstallArgs, UninstallArgs};
+use super::{InstallArgs, UninstallArgs, extension, system};
 use crate::{Cli, absolute};
 
 /// The host's name; the extension passes it to `connectNative`.
@@ -51,6 +51,17 @@ const ALL: [Browser; 5] = [
 impl Browser {
     fn is_firefox(self) -> bool {
         self == Browser::Firefox
+    }
+
+    /// How it is called on the command line and by the extension.
+    fn key(self) -> &'static str {
+        match self {
+            Browser::Chrome => "chrome",
+            Browser::Chromium => "chromium",
+            Browser::Edge => "edge",
+            Browser::Brave => "brave",
+            Browser::Firefox => "firefox",
+        }
     }
 
     fn name(self) -> &'static str {
@@ -156,7 +167,7 @@ pub fn origin_allowed(origin: &str, extra_ids: &[String]) -> bool {
         .any(|id| origin == format!("chrome-extension://{id}/"))
 }
 
-fn valid_chrome_id(id: &str) -> bool {
+pub(super) fn valid_chrome_id(id: &str) -> bool {
     id.len() == 32 && id.bytes().all(|b| (b'a'..=b'p').contains(&b))
 }
 
@@ -193,13 +204,44 @@ pub fn launcher_script(os: Os, ndm: &Start, home: Option<&Path>, extra_ids: &[St
     format!("#!/bin/sh\n{line} \"$@\"\n")
 }
 
-fn launcher_dir(cli: &Cli) -> Result<PathBuf> {
+/// Where NDM keeps its own files.
+pub fn data_dir(cli: &Cli) -> Result<PathBuf> {
     if let Some(h) = &cli.home {
-        return Ok(absolute(h)?.join(LAUNCHER_DIR));
+        return absolute(h);
     }
     directories::ProjectDirs::from("dev", "ndm", "ndm")
-        .map(|d| d.data_local_dir().join(LAUNCHER_DIR))
+        .map(|d| d.data_local_dir().to_path_buf())
         .context("cannot determine the per-user data directory; pass --home")
+}
+
+fn launcher_dir(cli: &Cli) -> Result<PathBuf> {
+    Ok(data_dir(cli)?.join(LAUNCHER_DIR))
+}
+
+/// The file that says the extension of this browser has reached NDM.
+fn heard_file(data: &Path, b: Browser) -> PathBuf {
+    data.join(LAUNCHER_DIR).join(format!("heard-{}", b.key()))
+}
+
+/// The extension of this browser has reached NDM.
+pub fn note_heard(data: &Path, b: Browser) -> std::io::Result<()> {
+    let file = heard_file(data, b);
+    if file.exists() {
+        return Ok(());
+    }
+    std::fs::create_dir_all(data.join(LAUNCHER_DIR))?;
+    std::fs::write(file, extension::version())
+}
+
+/// The manifest of this browser as `install` writes it for this person.
+fn manifest_file(os: Os, b: Browser, home: &Path, launchers: &Path) -> PathBuf {
+    match manifest_dir(os, b, home) {
+        Some(d) => d.join(format!("{HOST_NAME}.json")),
+        None => launchers.join(format!(
+            "{HOST_NAME}.{}.json",
+            if b.is_firefox() { "firefox" } else { "chrome" }
+        )),
+    }
 }
 
 fn launcher_name(os: Os) -> String {
@@ -253,23 +295,24 @@ pub fn install(cli: &Cli, args: &InstallArgs) -> Result<ExitCode> {
     let ndm = start::how_to_start(&exe);
     let ndm_home = cli.home.as_deref().map(absolute).transpose()?;
     let launcher = dir.join(launcher_name(os));
+    // All browsers share the launcher, so it always knows the one in Chrome's own folder.
+    let mut extra_ids = args.extension_id.clone();
+    if let Some(i) = system::installed().filter(|i| !extra_ids.contains(&i.id)) {
+        extra_ids.push(i.id);
+    }
     std::fs::write(
         &launcher,
-        launcher_script(os, &ndm, ndm_home.as_deref(), &args.extension_id),
+        launcher_script(os, &ndm, ndm_home.as_deref(), &extra_ids),
     )
     .with_context(|| format!("writing {}", launcher.display()))?;
     make_executable(&launcher)?;
 
     for b in browsers {
-        let manifest = manifest_json(b, &launcher, &args.extension_id);
+        let manifest = manifest_json(b, &launcher, &extra_ids);
         let text = serde_json::to_string_pretty(&manifest)? + "\n";
-        let target = match (&args.dir, manifest_dir(os, b, &home)) {
-            (Some(d), _) => d.join(format!("{HOST_NAME}.json")),
-            (None, Some(d)) => d.join(format!("{HOST_NAME}.json")),
-            (None, None) => dir.join(format!(
-                "{HOST_NAME}.{}.json",
-                if b.is_firefox() { "firefox" } else { "chrome" }
-            )),
+        let target = match &args.dir {
+            Some(d) => d.join(format!("{HOST_NAME}.json")),
+            None => manifest_file(os, b, &home, &dir),
         };
         if let Some(parent) = target.parent() {
             std::fs::create_dir_all(parent)
@@ -294,13 +337,9 @@ pub fn uninstall(cli: &Cli, args: &UninstallArgs) -> Result<ExitCode> {
     let dir = launcher_dir(cli)?;
     let mut removed = 0;
     for b in choose(&args.browser, os, &home, false) {
-        let file = match (&args.dir, manifest_dir(os, b, &home)) {
-            (Some(d), _) => d.join(format!("{HOST_NAME}.json")),
-            (None, Some(d)) => d.join(format!("{HOST_NAME}.json")),
-            (None, None) => dir.join(format!(
-                "{HOST_NAME}.{}.json",
-                if b.is_firefox() { "firefox" } else { "chrome" }
-            )),
+        let file = match &args.dir {
+            Some(d) => d.join(format!("{HOST_NAME}.json")),
+            None => manifest_file(os, b, &home, &dir),
         };
         if std::fs::remove_file(&file).is_ok() {
             println!("removed {}", file.display());
@@ -308,9 +347,14 @@ pub fn uninstall(cli: &Cli, args: &UninstallArgs) -> Result<ExitCode> {
         }
         if args.dir.is_none() {
             unregister(b);
+            let _ = std::fs::remove_file(heard_file(&data_dir(cli)?, b));
         }
     }
-    if args.dir.is_none() {
+    // The other browsers' manifests point to the same launcher.
+    let used = ALL
+        .iter()
+        .any(|b| manifest_file(os, *b, &home, &dir).exists());
+    if args.dir.is_none() && !used {
         let _ = std::fs::remove_file(dir.join(launcher_name(os)));
         let _ = std::fs::remove_dir(&dir);
     }
@@ -320,24 +364,161 @@ pub fn uninstall(cli: &Cli, args: &UninstallArgs) -> Result<ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
+/// Exit code when the person closed the password question: nothing was changed.
+pub const CANCELLED: u8 = 10;
+
+fn helper(b: Browser) -> InstallArgs {
+    InstallArgs {
+        browser: vec![b],
+        dir: None,
+        extension_id: Vec::new(),
+    }
+}
+
+/// `ndm native-host add-extension`: the extension and the helper it needs.
+pub fn add_extension(cli: &Cli, b: Browser) -> Result<ExitCode> {
+    let data = data_dir(cli)?;
+    let dir = data.join(LAUNCHER_DIR);
+    std::fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
+    if b == Browser::Chrome && system::possible() {
+        // An update replaces one that is connected already: nothing to wait for.
+        let fresh = system::installed().is_none();
+        match system::add(&dir.join("chrome-key")) {
+            Ok(()) => {
+                if fresh {
+                    let _ = std::fs::remove_file(heard_file(&data, b));
+                }
+                let _ = install(cli, &helper(b))?;
+                println!("Close Chrome completely and open it again: NDM is in its toolbar.");
+                return Ok(ExitCode::SUCCESS);
+            }
+            Err(system::Refused::Cancelled) => {
+                eprintln!("Nothing was changed.");
+                return Ok(ExitCode::from(CANCELLED));
+            }
+            Err(system::Refused::Failed(e)) => {
+                eprintln!(
+                    "Chrome couldn't be given the extension ({e:#}). It can be added by hand."
+                );
+            }
+        }
+    }
+    let _ = std::fs::remove_file(heard_file(&data, b));
+    let _ = install(cli, &helper(b))?;
+    if b.is_firefox() {
+        println!("Firefox keeps only extensions that Mozilla has signed, and NDM's isn't yet.");
+        return Ok(ExitCode::SUCCESS);
+    }
+    let folder = extension::folder(&data);
+    extension::write_folder(&folder)?;
+    println!(
+        "In {}, open {}, turn on Developer mode, click \"Load unpacked\" and choose {}",
+        b.name(),
+        extensions_page(b),
+        folder.display()
+    );
+    Ok(ExitCode::SUCCESS)
+}
+
+/// `ndm native-host remove-extension`.
+pub fn remove_extension(cli: &Cli, b: Browser) -> Result<ExitCode> {
+    if b == Browser::Chrome && system::installed().is_some() {
+        match system::remove() {
+            Ok(()) => {}
+            Err(system::Refused::Cancelled) => {
+                eprintln!("Nothing was changed.");
+                return Ok(ExitCode::from(CANCELLED));
+            }
+            Err(system::Refused::Failed(e)) => return Err(e),
+        }
+    }
+    let done = uninstall(
+        cli,
+        &UninstallArgs {
+            browser: vec![b],
+            dir: None,
+        },
+    )?;
+    let data = data_dir(cli)?;
+    let (home, dir) = (user_home()?, data.join(LAUNCHER_DIR));
+    let others = ALL
+        .iter()
+        .any(|o| !o.is_firefox() && manifest_file(Os::current(), *o, &home, &dir).exists());
+    if !others {
+        extension::remove_folder(&extension::folder(&data));
+    }
+    Ok(done)
+}
+
+fn extensions_page(b: Browser) -> &'static str {
+    match b {
+        Browser::Edge => "edge://extensions",
+        Browser::Brave => "brave://extensions",
+        Browser::Firefox => "about:addons",
+        Browser::Chrome | Browser::Chromium => "chrome://extensions",
+    }
+}
+
+/// How far one browser is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Standing {
+    /// The helper is registered and its program is there.
+    helper: bool,
+    /// The extension has reached NDM since it was set up.
+    heard: bool,
+    /// It is in Chrome's own folder.
+    in_chrome: bool,
+    /// The unpacked folder is there.
+    folder: bool,
+}
+
+/// `none`, `restart` (Chrome takes it at its next start), `steps` (to be loaded by hand),
+/// `helper` (Firefox: nothing more can be done yet) or `connected`.
+fn state(b: Browser, s: Standing) -> &'static str {
+    match s {
+        Standing { helper: false, .. } => "none",
+        Standing { heard: true, .. } => "connected",
+        _ if b.is_firefox() => "helper",
+        Standing {
+            in_chrome: true, ..
+        } => "restart",
+        Standing { folder: true, .. } => "steps",
+        _ => "none",
+    }
+}
+
 /// `ndm native-host status`.
 pub fn status(cli: &Cli) -> Result<ExitCode> {
     let os = Os::current();
     let home = user_home()?;
-    let dir = launcher_dir(cli)?;
+    let data = data_dir(cli)?;
+    let dir = data.join(LAUNCHER_DIR);
+    let folder = extension::folder(&data);
+    let in_chrome = system::installed();
     for b in ALL {
-        let file = match manifest_dir(os, b, &home) {
-            Some(d) => d.join(format!("{HOST_NAME}.json")),
-            None => dir.join(format!(
-                "{HOST_NAME}.{}.json",
-                if b.is_firefox() { "firefox" } else { "chrome" }
-            )),
+        let helper = works(&manifest_file(os, b, &home, &dir));
+        let mine = in_chrome.as_ref().filter(|_| b == Browser::Chrome);
+        let standing = Standing {
+            helper,
+            heard: heard_file(&data, b).exists(),
+            in_chrome: mine.is_some(),
+            folder: folder.join("manifest.json").is_file(),
         };
-        let detected = os == Os::Windows || profile_root(os, b, &home).is_some_and(|r| r.exists());
-        let key = format!("{b:?}").to_lowercase();
         println!(
             "{}",
-            json!({"browser": key, "name": b.name(), "detected": detected, "installed": works(&file)})
+            json!({
+                "browser": b.key(),
+                "name": b.name(),
+                "detected": os == Os::Windows
+                    || (b == Browser::Chrome && system::possible())
+                    || profile_root(os, b, &home).is_some_and(|r| r.exists()),
+                "installed": helper,
+                "one_click": b == Browser::Chrome && system::possible(),
+                "state": state(b, standing),
+                "update": helper && mine.is_some_and(system::Installed::outdated),
+                "folder": folder,
+                "page": extensions_page(b),
+            })
         );
     }
     Ok(ExitCode::SUCCESS)
@@ -545,6 +726,39 @@ mod tests {
     }
 
     #[test]
+    fn what_settings_says_about_a_browser() {
+        let new = Standing {
+            helper: true,
+            heard: false,
+            in_chrome: false,
+            folder: false,
+        };
+        let c = Browser::Chrome;
+        assert_eq!(state(c, new), "none", "a helper alone does nothing");
+        let steps = Standing {
+            folder: true,
+            ..new
+        };
+        assert_eq!(state(c, steps), "steps");
+        let system = Standing {
+            in_chrome: true,
+            ..steps
+        };
+        assert_eq!(state(c, system), "restart");
+        let heard = Standing {
+            heard: true,
+            ..system
+        };
+        assert_eq!(state(c, heard), "connected");
+        let broken = Standing {
+            helper: false,
+            ..heard
+        };
+        assert_eq!(state(c, broken), "none");
+        assert_eq!(state(Browser::Firefox, steps), "helper");
+    }
+
+    #[test]
     fn install_and_uninstall_into_a_throwaway_directory() {
         let tmp = tempfile::tempdir().expect("tmp");
         let home = tmp.path().join("ndmhome");
@@ -557,10 +771,7 @@ mod tests {
                 crate::Command::NativeHost { cmd } => match cmd {
                     super::super::NativeHostCmd::Install(a) => install(&cli, a),
                     super::super::NativeHostCmd::Uninstall(a) => uninstall(&cli, a),
-                    super::super::NativeHostCmd::Run { .. }
-                    | super::super::NativeHostCmd::Status => {
-                        unreachable!()
-                    }
+                    _ => unreachable!(),
                 },
                 _ => unreachable!(),
             }

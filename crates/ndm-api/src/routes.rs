@@ -621,7 +621,7 @@ async fn inspect_video(
     }
     let found = st
         .service
-        .inspect_hls(&body.url, body.headers, body.cookies)
+        .inspect_hls_for(&body.url, body.headers, body.cookies, Some(&client))
         .await?;
     Ok(Json(found))
 }

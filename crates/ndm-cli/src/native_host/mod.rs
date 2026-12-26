@@ -5,11 +5,14 @@
 //! `install` writes a small launcher script that runs
 //! `ndm [--home ...] native-host run` and points the browser's manifest at it.
 
+mod crx;
+mod extension;
 mod frame;
 mod host;
 pub mod install;
 mod request;
 mod summary;
+mod system;
 
 use std::process::ExitCode;
 use std::sync::Arc;
@@ -42,8 +45,22 @@ pub enum NativeHostCmd {
     Install(InstallArgs),
     /// Remove what `install` wrote.
     Uninstall(UninstallArgs),
-    /// Say, one JSON object per line, which browsers have the host installed
-    /// (`{"browser","name","detected","installed"}`). Used by the desktop app.
+    /// Add the extension to a browser. Chrome on Linux takes it from NDM (the
+    /// system asks for the password); others need a few steps by hand, printed here.
+    AddExtension {
+        /// The browser.
+        #[arg(long, value_enum)]
+        browser: Browser,
+    },
+    /// Take away what `add-extension` set up.
+    RemoveExtension {
+        /// The browser.
+        #[arg(long, value_enum)]
+        browser: Browser,
+    },
+    /// Say, one JSON object per line, how each browser stands (`{"browser",
+    /// "name","detected","installed","one_click","state","update","folder"}`).
+    /// Used by the desktop app.
     Status,
 }
 
@@ -83,6 +100,8 @@ pub async fn command(cli: &Cli, paths: Paths, cmd: &NativeHostCmd) -> Result<Exi
         } => run_host(cli, paths, extension_id, caller, app.clone()).await,
         NativeHostCmd::Install(a) => install::install(cli, a),
         NativeHostCmd::Uninstall(a) => install::uninstall(cli, a),
+        NativeHostCmd::AddExtension { browser } => install::add_extension(cli, *browser),
+        NativeHostCmd::RemoveExtension { browser } => install::remove_extension(cli, *browser),
         NativeHostCmd::Status => install::status(cli),
     }
 }
@@ -104,7 +123,13 @@ async fn run_host(
     let exe = std::env::current_exe().context("locating the ndm executable")?;
     let autostart = AutoStart::new(exe, crate::remote::daemon_args(cli)?);
     let home = cli.home.as_deref().map(absolute).transpose()?;
-    let ctx = Arc::new(host::Ctx::new(paths, Some(autostart), home, app));
+    let ctx = Arc::new(host::Ctx::new(
+        paths,
+        Some(autostart),
+        home,
+        app,
+        install::data_dir(cli).ok(),
+    ));
     let ended = host::serve(std::io::stdin(), std::io::stdout(), ctx).await;
     match ended {
         host::Ended::Closed => Ok(ExitCode::SUCCESS),

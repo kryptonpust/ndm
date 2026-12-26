@@ -13,6 +13,16 @@ It talks to NDM through **native messaging**, so no localhost port is opened. Th
 - **Options.** Mode, size threshold, excluded sites, cookie sharing.
 - If the native host is not installed the popup says so in one line and shows `ndm native-host install`.
 
+## Install
+
+In NDM: Settings > Browser extension. NDM carries the extension (`crates/ndm-cli/src/native_host/extension.rs`), so nothing has to be built or downloaded. The row says **Connected** once the extension has reached NDM; it reports when it is installed and each time the browser starts.
+
+- **Chrome on Linux** (Google's own package, in `/opt/google/chrome`): one click. NDM packs the extension, signed with a key made on that computer, and the system asks for the password (`pkexec`), because it goes into `/opt/google/chrome/extensions`. Chrome takes it at its next start, for everyone who uses Chrome there. Chrome's extensions page says that it "can't verify where this extension comes from", as for every extension from outside its store. A newer one needs the password again (**Update** in Settings). Press **Remove** before uninstalling NDM: the two files in that folder belong to the system and would stay.
+- **Chrome on Windows and macOS, Chromium, Edge, Brave**: Chrome allows no other way than its store there, so Settings shows three steps ("Load unpacked"). On Linux the folder is `NDM browser extension` in the home folder, elsewhere it is in NDM's data folder. NDM renews its files when the browser starts; they count from the start after that.
+- **Firefox** keeps only extensions that Mozilla has signed. This one isn't yet, so Settings can't add it.
+
+On the command line: `ndm native-host add-extension --browser chrome`, `remove-extension`, `status`.
+
 ## Install for development
 
 ```sh

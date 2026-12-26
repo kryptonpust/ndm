@@ -248,3 +248,15 @@ test("a refused download says why, and offers cookies only where they may help",
   assert.equal(cookieSite({ code: "daemon_unavailable", site }), null);
   assert.equal(cookieSite({ code: "needs_login", site: null }), null);
 });
+
+test("the browser's name for NDM", async () => {
+  const { browserKey } = await import("../src/lib/logic.js");
+  const of = (...brands) => browserKey({ userAgentData: { brands: brands.map((brand) => ({ brand })) }, userAgent: "" });
+  assert.equal(of("Chromium", "Google Chrome", "Not;A Brand"), "chrome");
+  assert.equal(of("Chromium", "Microsoft Edge", "Not;A Brand"), "edge");
+  assert.equal(of("Brave", "Chromium", "Not;A Brand"), "brave");
+  assert.equal(of("Chromium", "Not;A Brand"), "chromium");
+  assert.equal(of("Chromium", "Opera", "Not;A Brand"), null);
+  assert.equal(browserKey({ userAgent: "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0" }), "firefox");
+  assert.equal(browserKey({}), null);
+});

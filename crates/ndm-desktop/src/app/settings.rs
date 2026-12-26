@@ -137,6 +137,7 @@ impl NdmApp {
             check_site_manifest: s.checks.site_manifest,
             check_checksum_files: s.checks.checksum_files,
             compute_hashes: s.checks.compute_hashes,
+            update_yt_dlp: Some(s.update_yt_dlp),
             updates: self
                 .update_prefs
                 .as_ref()
@@ -149,6 +150,63 @@ impl NdmApp {
             version: env!("CARGO_PKG_VERSION").to_owned(),
             data_dir: data_dir(),
         }
+    }
+
+    /// The steps for loading the extension by hand, with what has to be copied.
+    fn browser_steps(&self, i: usize, s: &ndm_view::StepsVm, cx: &mut Context<Self>) -> Div {
+        let c = self.c;
+        let value = |text: &str| {
+            div()
+                .font_family(theme::FONT_MONO)
+                .text_size(px(12.))
+                .line_height(px(18.))
+                .text_color(c.ink)
+                .child(text.to_owned())
+        };
+        let copy = |id: &'static str, label: &str, text: &str, cx: &mut Context<Self>| {
+            let text = text.to_owned();
+            self.button((id, i), label.to_owned(), false, cx, move |_, _, cx| {
+                cx.write_to_clipboard(ClipboardItem::new_string(text.clone()));
+            })
+        };
+        let step = |n: usize| {
+            div()
+                .text_size(px(14.))
+                .line_height(px(20.))
+                .children(s.lines.get(n).cloned())
+        };
+        let folder = std::path::PathBuf::from(&s.folder);
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(8.))
+            .pb(px(8.))
+            .child(step(0))
+            .child(value(&s.page))
+            .child(
+                div()
+                    .flex()
+                    .child(copy("browser-copy-page", &s.copy_page, &s.page, cx)),
+            )
+            .child(step(1))
+            .child(step(2))
+            .child(value(&s.folder))
+            .child(
+                div()
+                    .flex()
+                    .flex_wrap()
+                    .gap(px(8.))
+                    .child(copy("browser-copy-folder", &s.copy_folder, &s.folder, cx))
+                    .child(self.button(
+                        ("browser-show-folder", i),
+                        s.show_folder.clone(),
+                        false,
+                        cx,
+                        move |_, _, _| {
+                            let _ = opener::reveal(&folder);
+                        },
+                    )),
+            )
     }
 
     fn patch(&mut self, p: SettingsPatch, cx: &mut Context<Self>) {
@@ -279,6 +337,17 @@ impl NdmApp {
                 self.patch(
                     SettingsPatch {
                         checks: Some(v),
+                        ..Default::default()
+                    },
+                    cx,
+                );
+                return;
+            }
+            "yt-dlp" => {
+                let on = self.settings.clone().unwrap_or_default().update_yt_dlp;
+                self.patch(
+                    SettingsPatch {
+                        update_yt_dlp: Some(!on),
                         ..Default::default()
                     },
                     cx,
@@ -553,36 +622,49 @@ impl NdmApp {
             .children(vm.browsers_loading.clone().map(|t| self.help_text(t)))
             .children(vm.browsers.iter().enumerate().map(|(i, b)| {
                 let key = b.key.clone();
-                let install = !b.installed;
-                div()
+                let install = !b.added;
+                let line = div()
                     .flex()
                     .items_center()
                     .gap(px(12.))
                     .min_h(px(44.))
-                    .px(px(12.))
-                    .border_1()
-                    .border_color(c.line)
-                    .rounded(px(theme::RADIUS_SM))
                     .child(
                         div()
                             .flex_1()
+                            .min_w_0()
                             .flex()
                             .flex_col()
                             .child(div().text_size(px(14.)).child(b.name.clone()))
                             .child(self.help_text(b.status.clone())),
                     )
-                    .child(self.button(
-                        ("browser", i),
-                        b.button.clone(),
-                        false,
-                        cx,
-                        move |t, _, _| {
+                    .children(b.update.clone().map(|label| {
+                        let key = b.key.clone();
+                        self.button(("browser-update", i), label, true, cx, move |t, _, _| {
+                            let _ = t.cmd_tx.send(Cmd::NativeHost {
+                                browser: key.clone(),
+                                install: true,
+                            });
+                        })
+                    }))
+                    .children(b.button.clone().map(|label| {
+                        self.button(("browser", i), label, false, cx, move |t, _, _| {
                             let _ = t.cmd_tx.send(Cmd::NativeHost {
                                 browser: key.clone(),
                                 install,
                             });
-                        },
-                    ))
+                        })
+                    }));
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(8.))
+                    .py(px(4.))
+                    .px(px(12.))
+                    .border_1()
+                    .border_color(c.line)
+                    .rounded(px(theme::RADIUS_SM))
+                    .child(line)
+                    .children(b.steps.as_ref().map(|s| self.browser_steps(i, s, cx)))
             }));
 
         let links = self

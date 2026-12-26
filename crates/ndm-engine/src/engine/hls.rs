@@ -754,7 +754,7 @@ fn title_of(url: &Url) -> Option<String> {
 }
 
 /// `name`: what the caller wants it to be called.
-fn file_name(name: Option<&str>, url: &Url, extension: &str) -> String {
+pub(super) fn file_name(name: Option<&str>, url: &Url, extension: &str) -> String {
     // A name may hold what separates folders.
     let given = name.map(|n| n.replace(['/', '\\'], "-"));
     let stem = given
@@ -839,6 +839,10 @@ impl Engine {
         headers: Vec<(String, String)>,
         cookies: Cookies,
     ) -> Result<HlsInfo, EngineError> {
+        #[cfg(not(target_os = "android"))]
+        if let Some(page) = ndm_types::youtube_page(url.as_str()) {
+            return self.inspect_youtube(&page).await;
+        }
         let mut req = JobRequest::to_dir(
             Source::Hls {
                 url: url.clone(),
@@ -1312,7 +1316,7 @@ impl Engine {
 
     /// Verify and place the finished file.
     #[allow(clippy::too_many_arguments)]
-    async fn finish_hls(
+    pub(super) async fn finish_hls(
         &self,
         record: JobRecord,
         resolved: Resolved,

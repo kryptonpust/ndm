@@ -34,6 +34,12 @@ tokio-util.workspace = true
 tracing.workspace = true
 url.workspace = true
 
+# Keeps and runs yt-dlp for YouTube, which the Android app does not do.
+[target.'cfg(not(target_os = "android"))'.dependencies]
+aws-lc-rs.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["process", "io-util"] }
+
 [dev-dependencies]
 axum.workspace = true
 ndm-hls = { workspace = true, features = ["synth"] }

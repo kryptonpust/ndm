@@ -1501,6 +1501,7 @@ async fn check_settings_default_on_validate_and_persist() {
     let (status, back) = td.call("PUT", "/settings", Some(old)).await;
     assert_eq!(status, StatusCode::OK, "{back}");
     assert_eq!(back["checks"]["site_manifest"], true, "{back}");
+    assert_eq!(back["update_yt_dlp"], true, "{back}");
     td.stop().await;
 }
 
@@ -2547,6 +2548,108 @@ async fn a_video_in_pieces_is_looked_at_without_downloading_it() {
     let (s, v) = td
         .submit_raw(&JobRequest::to_dir(closed, td.out()), false)
         .await;
+    assert_eq!(s, StatusCode::BAD_REQUEST, "{v}");
+    td.stop().await;
+}
+
+/// Deleting a YouTube download that runs ends its programs and leaves nothing behind.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_running_youtube_download_is_not_played_and_goes_without_a_trace() {
+    use std::os::unix::fs::PermissionsExt as _;
+    let dir = tempfile::tempdir().expect("dir");
+    let program = dir.path().join("yt-dlp");
+    let script = r#"#!/bin/sh
+case "$*" in *--dump-single-json*)
+echo '{"title":"zoo","formats":[{"format_id":"18","ext":"mp4","protocol":"https","vcodec":"a","acodec":"a"}]}'; exit 0;; esac
+printf 1234 >video.f18.mp4.part
+exec sleep 300
+"#;
+    std::fs::write(&program, script).expect("script");
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).expect("mode");
+    let mut cfg = test_config();
+    cfg.youtube = Some(ndm_engine::YouTubeConfig {
+        program: Some(program),
+        keep_in: None,
+    });
+    let td = Td::start_cfg(dir, cfg).await;
+    let page = "https://www.youtube.com/watch?v=jNQXAC9IVRw";
+    let req = JobRequest::to_dir(Source::hls(page, None).expect("source"), td.out());
+    let (s, v) = td.submit_raw(&req, false).await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let id = v["job"]["id"].as_str().expect("id").to_owned();
+    let entries = || std::fs::read_dir(td.out()).map_or(0, Iterator::count);
+    for _ in 0..500 {
+        let work = std::fs::read_dir(td.out()).into_iter().flatten().flatten();
+        if work
+            .into_iter()
+            .any(|e| e.path().join("video.f18.mp4.part").exists())
+        {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert_eq!(entries(), 1, "the work folder");
+    let (s, v) = td
+        .call("POST", &format!("/jobs/{id}/play"), Some(json!({})))
+        .await;
+    assert_eq!(s, StatusCode::CONFLICT, "{v}");
+    assert!(v.to_string().contains("once it has finished"), "{v}");
+    let (s, v) = td.call("DELETE", &format!("/jobs/{id}"), None).await;
+    assert_eq!(s, StatusCode::OK, "{v}");
+    assert_eq!(entries(), 0);
+    td.stop().await;
+}
+
+/// YouTube is for the person at this computer, not for the extension or an agent.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn only_the_app_and_the_command_line_may_take_youtube_videos() {
+    let page = "https://www.youtube.com/watch?v=jNQXAC9IVRw";
+    let mut cfg = test_config();
+    cfg.youtube = Some(ndm_engine::YouTubeConfig {
+        program: Some("/nowhere/yt-dlp".into()),
+        keep_in: None,
+    });
+    let td = Td::start_cfg(tempfile::tempdir().expect("dir"), cfg).await;
+    let req = JobRequest::to_dir(Source::hls(page, Some(720)).expect("source"), td.out());
+    let body = json!({"request": req});
+    let ask = json!({"url": page});
+    let (_, agent) = td.agent(json!({})).await;
+    let (s, v) = td
+        .call(
+            "POST",
+            "/tokens",
+            Some(json!({"name": "b", "scope": "browser"})),
+        )
+        .await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    let browser = v["token"].as_str().expect("token").to_owned();
+    for token in [&agent, &browser] {
+        for (path, body) in [("/jobs", &body), ("/videos/inspect", &ask)] {
+            let (s, v) = td
+                .call_as(Some(token), "POST", path, Some(body.clone()))
+                .await;
+            assert_eq!(s, StatusCode::BAD_REQUEST, "{path}: {v}");
+            assert!(v.to_string().contains("does not allow"), "{path}: {v}");
+        }
+    }
+    let (s, v) = td.call("POST", "/videos/inspect", Some(ask)).await;
+    assert!(v.to_string().contains("cannot start"), "{s} {v}");
+    // Only the one form of the address, so that one video is one download.
+    for other in ["https://youtu.be/jNQXAC9IVRw", "https://www.youtube.com/"] {
+        let (s, v) = td
+            .call("POST", "/videos/inspect", Some(json!({"url": other})))
+            .await;
+        assert_eq!(s, StatusCode::BAD_REQUEST, "{v}");
+        assert!(v.to_string().contains("does not allow"), "{v}");
+    }
+    let (s, v) = td.call("POST", "/jobs", Some(body)).await;
+    assert_eq!(s, StatusCode::CREATED, "{v}");
+    td.stop().await;
+
+    // An engine that was not told to: closed to everyone.
+    let td = Td::start().await;
+    let (s, v) = td.submit_raw(&req, false).await;
     assert_eq!(s, StatusCode::BAD_REQUEST, "{v}");
     td.stop().await;
 }

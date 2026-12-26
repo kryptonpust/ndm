@@ -70,7 +70,7 @@ pub fn icons(env: &Env) {
 }
 
 /// Where `ndm native-host install` puts its launcher.
-fn launcher_dir() -> Option<PathBuf> {
+pub fn launcher_dir() -> Option<PathBuf> {
     if let Some(h) = std::env::var_os("NDM_HOME").filter(|h| !h.is_empty()) {
         return Some(std::path::absolute(h).ok()?.join(LAUNCHER_DIR));
     }

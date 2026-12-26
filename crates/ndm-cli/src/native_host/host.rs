@@ -12,6 +12,7 @@ use std::sync::Arc;
 use std::sync::mpsc as std_mpsc;
 use std::time::Duration;
 
+use clap::ValueEnum;
 use ndm_client::{
     AutoStart, Client, ClientConfig, ClientError, DeleteMode, Event, JobView, Paths, StreamItem,
 };
@@ -21,7 +22,9 @@ use serde_json::{Value, json};
 use tokio::sync::{Mutex, mpsc};
 use tokio_util::sync::CancellationToken;
 
+use super::extension;
 use super::frame::{self, FrameError, MAX_IN, MAX_OUT};
+use super::install::{self, Browser};
 use super::request::{self, AddMsg};
 use super::summary;
 
@@ -49,6 +52,8 @@ pub struct Ctx {
     pub home: Option<PathBuf>,
     /// Where the desktop app is looked for first (default: next to this program).
     pub app: Option<PathBuf>,
+    /// NDM's data directory, to note which browser's extension was heard from.
+    pub data: Option<PathBuf>,
     client: Mutex<Option<Client>>,
 }
 
@@ -59,12 +64,14 @@ impl Ctx {
         autostart: Option<AutoStart>,
         home: Option<PathBuf>,
         app: Option<PathBuf>,
+        data: Option<PathBuf>,
     ) -> Self {
         Self {
             paths,
             autostart,
             home,
             app,
+            data,
             client: Mutex::new(None),
         }
     }
@@ -119,7 +126,7 @@ impl Ctx {
 }
 
 /// Write `data` to `path` readable by the owner only.
-fn write_private(path: &Path, data: &[u8]) -> std::io::Result<()> {
+pub fn write_private(path: &Path, data: &[u8]) -> std::io::Result<()> {
     let mut tmp = path.as_os_str().to_owned();
     tmp.push(".tmp");
     let tmp = PathBuf::from(tmp);
@@ -286,7 +293,18 @@ async fn handle(msg: &Value, ctx: &Arc<Ctx>, out: &Out, stop: &CancellationToken
         return;
     };
     let result = match kind {
-        "hello" => Ok(hello(ctx).await),
+        "hello" => {
+            heard_from(msg, ctx);
+            Ok(hello(ctx).await)
+        }
+        // At the browser's start: only that the extension is there. NDM isn't started for it.
+        "here" => {
+            heard_from(msg, ctx);
+            if let Some(data) = &ctx.data {
+                extension::refresh_folder(&extension::folder(data));
+            }
+            Ok(json!({"type": "here"}))
+        }
         "add" => add(msg, ctx).await,
         "list" => list(msg, ctx).await,
         "job_action" => job_action(msg, ctx).await,
@@ -329,6 +347,19 @@ async fn call_failed(ctx: &Ctx, e: &ClientError) -> Failure {
         ctx.forget().await;
     }
     client_error(e)
+}
+
+/// Note that the extension of the browser it names reached NDM (Settings says "Connected").
+fn heard_from(msg: &Value, ctx: &Ctx) {
+    let browser = msg
+        .get("browser")
+        .and_then(Value::as_str)
+        .and_then(|b| Browser::from_str(b, false).ok());
+    if let (Some(b), Some(data)) = (browser, &ctx.data)
+        && let Err(e) = install::note_heard(data, b)
+    {
+        tracing::warn!("couldn't note that the extension is connected: {e}");
+    }
 }
 
 async fn hello(ctx: &Arc<Ctx>) -> Value {
@@ -722,7 +753,13 @@ mod tests {
 
     fn lonely_ctx() -> (tempfile::TempDir, Arc<Ctx>) {
         let dir = tempfile::tempdir().expect("tmp");
-        let ctx = Ctx::new(Paths::in_home(dir.path()), None, None, None);
+        let ctx = Ctx::new(
+            Paths::in_home(dir.path()),
+            None,
+            None,
+            None,
+            Some(dir.path().to_path_buf()),
+        );
         (dir, Arc::new(ctx))
     }
 
@@ -751,6 +788,26 @@ mod tests {
         assert_eq!(r[4]["error"]["code"], "bad_message");
         assert_eq!(r[4]["id"], Value::Null);
         assert_eq!(r[5]["id"], 6);
+    }
+
+    #[tokio::test]
+    async fn the_browser_heard_from_is_noted_and_nothing_else_is() {
+        let (dir, ctx) = lonely_ctx();
+        let mut input = framed(&json!({"id": 1, "type": "hello"}));
+        input.extend(framed(
+            &json!({"id": 2, "type": "hello", "browser": "../../x"}),
+        ));
+        input.extend(framed(
+            &json!({"id": 3, "type": "hello", "browser": "brave"}),
+        ));
+        let sink = Sink::default();
+        serve(Cursor::new(input), sink.clone(), ctx).await;
+        assert!(replies(&sink).iter().all(|r| r["ok"] == true));
+        let noted: Vec<_> = std::fs::read_dir(dir.path().join("native-host"))
+            .expect("dir")
+            .map(|e| e.expect("entry").file_name())
+            .collect();
+        assert_eq!(noted, ["heard-brave"]);
     }
 
     #[tokio::test]

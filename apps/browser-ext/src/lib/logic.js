@@ -361,3 +361,14 @@ export function applyEvent(rows, ev) {
   for (const id of ev.removed ?? []) byId.delete(id);
   return sortRows([...byId.values()]);
 }
+
+/** Which browser this is, as NDM calls them (its Settings show each one's state); null when unsure. */
+export function browserKey(nav = globalThis.navigator) {
+  const brands = (nav?.userAgentData?.brands ?? []).map((b) => b.brand);
+  if (brands.includes("Microsoft Edge")) return "edge";
+  if (brands.includes("Brave")) return "brave";
+  if (brands.includes("Google Chrome")) return "chrome";
+  if (brands.length === 0) return /\bFirefox\//.test(nav?.userAgent ?? "") ? "firefox" : null;
+  // Opera, Vivaldi and others name themselves beside Chromium; the third brand is a made-up one.
+  return brands.includes("Chromium") && brands.length === 2 ? "chromium" : null;
+}

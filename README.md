@@ -48,9 +48,10 @@ Then ask: *"Get Llama 3.1 8B onto my server."* The download goes on after the co
 </picture>
 
 - **Fetches a file in several parts at once**, where the server allows it, and **goes on where it stopped** after a lost connection, a restart or a crash.
-- **Takes over from the browser.** The extension for Chrome, Edge, Brave and Firefox hands large downloads to NDM; the browser keeps any that NDM can't fetch.
+- **Takes over from the browser.** The extension for Chrome, Edge and Brave hands large downloads to NDM; the browser keeps any that NDM can't fetch.
 - **Downloads torrents** and magnet links, only the files you choose.
-- **Finds videos on web pages** and saves the ones sent in pieces (HLS, DASH) as one file. Not protected or encrypted ones, and not YouTube.
+- **Finds videos on web pages** and saves the ones sent in pieces (HLS, DASH) as one file. Not protected or encrypted ones.
+- **YouTube on the computer.** Paste a video's link into the desktop app or `ndm get` and choose the quality. This uses [yt-dlp](https://github.com/yt-dlp/yt-dlp), which NDM gets from its project the first time and keeps up to date, taking only versions the project has signed (you can turn that off in Settings). There is nothing to install yourself. The Android app and the browser extension don't take YouTube videos.
 - **Waits when you want it to:** for a time, for Wi-Fi without a data limit, or for the charger.
 - **Checks files** against the checksum or signature their site publishes, if there is one.
 
@@ -64,7 +65,7 @@ Then ask: *"Get Llama 3.1 8B onto my server."* The download goes on after the co
 | **macOS 12 and later** | [Download the disk image](https://github.com/kryptonpust/ndm/releases/download/v0.0.3/NDM_0.0.3_aarch64.dmg), for Macs with an Apple chip. Not signed yet: open it once, then allow it in System Settings, Privacy & Security, "Open Anyway" |
 | **Linux** | AppImage or `.deb` (64-bit PC) from [Releases](https://github.com/kryptonpust/ndm/releases) |
 | **Android 10 and later** | [Download the APK](https://github.com/kryptonpust/ndm/releases/download/v0.0.2/ndm-0.0.2-android.apk), or [build it](apps/android/README.md). It doesn't update itself. Not in Google Play yet |
-| **Browser extension** | Not in a store yet. [Load it by hand](apps/browser-ext/README.md) |
+| **Browser extension** | In NDM: Settings, Browser extension. One click for Chrome on Linux; three short steps for Chrome on Windows and Mac, Edge and Brave; not for Firefox yet ([more](apps/browser-ext/README.md)) |
 
 NDM is young (0.0.3): expect rough edges, and please [report them](https://github.com/kryptonpust/ndm/issues), security problems [privately](SECURITY.md).
 

@@ -169,6 +169,10 @@ impl JobService {
         // Say now what a player could only show as an error.
         if !(in_pieces && view.state != JobState::Done) {
             self.open_target(target).await?;
+        } else if ndm_types::youtube_page(&view.request.source.display()).is_some() {
+            return Err(conflict(
+                "a YouTube video can be played once it has finished downloading".into(),
+            ));
         } else if self.engine().growing_file(id).is_none() {
             return Err(conflict(
                 "a video in pieces can be played while it is downloading, from its first piece \

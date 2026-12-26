@@ -22,7 +22,65 @@ pub enum SeedMode {
     Time,
 }
 
-/// A browser the extension's native host can be installed for.
+/// How far the extension is in a browser (`state` of `ndm native-host status`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum BrowserState {
+    /// Nothing is set up.
+    #[default]
+    None,
+    /// In place; the browser takes it at its next start.
+    Restart,
+    /// The person has to load it by hand.
+    Steps,
+    /// The browser could reach NDM, but the extension can't be added yet (Firefox).
+    Helper,
+    /// The extension has reached NDM.
+    Connected,
+}
+
+impl BrowserState {
+    /// From the word the command line prints.
+    pub fn from_word(w: &str) -> Self {
+        match w {
+            "restart" => Self::Restart,
+            "steps" => Self::Steps,
+            "helper" => Self::Helper,
+            "connected" => Self::Connected,
+            _ => Self::None,
+        }
+    }
+
+    /// Will the extension report by itself, once the person has done their part?
+    pub fn waiting(self) -> bool {
+        matches!(self, Self::Restart | Self::Steps)
+    }
+}
+
+/// The system, for the words about its own windows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum System {
+    /// Linux and the like.
+    Linux,
+    /// macOS.
+    Mac,
+    /// Windows.
+    Windows,
+}
+
+impl System {
+    /// The one this program was built for.
+    pub fn current() -> Self {
+        if cfg!(windows) {
+            Self::Windows
+        } else if cfg!(target_os = "macos") {
+            Self::Mac
+        } else {
+            Self::Linux
+        }
+    }
+}
+
+/// A browser the extension can be added to.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BrowserInput {
     /// Value for `ndm native-host install --browser`.
@@ -31,8 +89,20 @@ pub struct BrowserInput {
     pub name: String,
     /// The browser has been used on this computer.
     pub detected: bool,
-    /// NDM's native host is registered for it.
-    pub installed: bool,
+    /// How far the extension is.
+    pub state: BrowserState,
+    /// The browser would keep it (Firefox: not before Mozilla has signed it).
+    pub can_add: bool,
+    /// NDM can add it without steps by hand; the system asks for the password.
+    pub one_click: bool,
+    /// NDM carries a newer one than the browser has, and can put it there.
+    pub update: bool,
+    /// The folder to load it from.
+    pub folder: String,
+    /// Address of the browser's page about extensions.
+    pub page: String,
+    /// Whose windows the steps speak of.
+    pub system: System,
 }
 
 /// What the system opens links and torrent files with.
@@ -93,6 +163,8 @@ pub struct SettingsInput {
     pub check_checksum_files: bool,
     /// Compute checksums of every download.
     pub compute_hashes: bool,
+    /// Keep `yt-dlp` up to date (None: no YouTube here).
+    pub update_yt_dlp: Option<bool>,
     /// The updater (None: not set up in this build).
     pub updates: Option<UpdatesInput>,
     /// Browsers (empty while still looking).
@@ -125,12 +197,33 @@ pub struct BrowserRowVm {
     pub key: String,
     /// "Chrome".
     pub name: String,
-    /// "Installed" / "Not installed" / "Not installed (browser not found)".
+    /// How it stands, or what to do next.
     pub status: String,
-    /// The browser extension can reach NDM.
-    pub installed: bool,
-    /// "Install" or "Remove".
-    pub button: String,
+    /// Something is set up: the button takes it away.
+    pub added: bool,
+    /// "Add to Chrome" or "Remove"; none where it can't be added yet.
+    pub button: Option<String>,
+    /// "Update", when there is a newer one.
+    pub update: Option<String>,
+    /// What to do by hand.
+    pub steps: Option<StepsVm>,
+}
+
+/// Loading the extension by hand.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StepsVm {
+    /// The steps, in order.
+    pub lines: Vec<String>,
+    /// The address to copy, and the button for it.
+    pub page: String,
+    /// "Copy the address".
+    pub copy_page: String,
+    /// The folder to choose.
+    pub folder: String,
+    /// "Copy the folder's path".
+    pub copy_folder: String,
+    /// "Show the folder".
+    pub show_folder: String,
 }
 
 /// The settings page, in words.
@@ -165,7 +258,8 @@ pub struct SettingsVm {
     /// Speed field ("" = no limit).
     pub speed_text: String,
     /// File-check switches of Downloads: "Check site signatures" and
-    /// "Check published checksum files" (ids `check-site`, `check-sums`).
+    /// "Check published checksum files" (ids `check-site`, `check-sums`), and on the
+    /// computer that of `yt-dlp` (`yt-dlp`).
     pub checks: Vec<ToggleVm>,
     /// Torrents section title.
     pub torrents_title: String,
@@ -290,6 +384,50 @@ fn mb_text(bps: Option<u64>) -> String {
     })
 }
 
+fn browser_row(s: &Strings, b: &BrowserInput) -> BrowserRowVm {
+    let named = |id: &str| s.f(id, &[("browser", b.name.as_str().into())]);
+    let added = b.state != BrowserState::None;
+    let status = match b.state {
+        BrowserState::Connected => s.t("settings-browser-connected"),
+        BrowserState::Restart => named("settings-browser-restart"),
+        BrowserState::Steps => named("settings-browser-by-hand"),
+        BrowserState::Helper => named("settings-browser-helper"),
+        BrowserState::None if !b.detected => s.t("settings-browser-not-found"),
+        BrowserState::None if !b.can_add => named("settings-browser-helper"),
+        BrowserState::None if b.one_click => s.t("settings-browser-password"),
+        BrowserState::None => s.t("settings-browser-not-added"),
+    };
+    let steps = (b.state == BrowserState::Steps).then(|| StepsVm {
+        lines: vec![
+            named("settings-browser-step-page"),
+            s.t("settings-browser-step-developer"),
+            s.t(match b.system {
+                System::Linux => "settings-browser-step-load-linux",
+                System::Mac => "settings-browser-step-load-mac",
+                System::Windows => "settings-browser-step-load-windows",
+            }),
+        ],
+        page: b.page.clone(),
+        copy_page: s.t("settings-browser-copy-page"),
+        folder: b.folder.clone(),
+        copy_folder: s.t("settings-browser-copy-folder"),
+        show_folder: s.t("settings-browser-show-folder"),
+    });
+    BrowserRowVm {
+        key: b.key.clone(),
+        name: b.name.clone(),
+        status,
+        added,
+        button: if added {
+            Some(s.t("settings-browser-remove"))
+        } else {
+            b.can_add.then(|| named("settings-browser-add"))
+        },
+        update: b.update.then(|| s.t("settings-browser-update")),
+        steps,
+    }
+}
+
 impl SettingsInput {
     fn updates_vm(&self, s: &Strings) -> UpdatesVm {
         let title = s.t("settings-updates");
@@ -378,27 +516,7 @@ impl SettingsInput {
         } else {
             s.t("settings-links-status-none")
         };
-        let browsers = self
-            .browsers
-            .iter()
-            .map(|b| BrowserRowVm {
-                key: b.key.clone(),
-                name: b.name.clone(),
-                status: if b.installed {
-                    s.t("settings-browser-installed")
-                } else if b.detected {
-                    s.t("settings-browser-not-installed")
-                } else {
-                    s.t("settings-browser-not-found")
-                },
-                installed: b.installed,
-                button: s.t(if b.installed {
-                    "settings-browser-remove"
-                } else {
-                    "settings-browser-install"
-                }),
-            })
-            .collect();
+        let browsers = self.browsers.iter().map(|b| browser_row(s, b)).collect();
         SettingsVm {
             title: s.t("settings-title"),
             general_title: s.t("settings-general"),
@@ -426,7 +544,13 @@ impl SettingsInput {
                 toggle(s, "check-site", self.check_site_manifest, true, true),
                 toggle(s, "check-sums", self.check_checksum_files, true, true),
                 toggle(s, "check-hash", self.compute_hashes, true, true),
-            ],
+            ]
+            .into_iter()
+            .chain(
+                self.update_yt_dlp
+                    .map(|on| toggle(s, "yt-dlp", on, true, true)),
+            )
+            .collect(),
             torrents_title: s.t("settings-torrents"),
             seed_help: s.t("settings-seed-help"),
             seed_mode,

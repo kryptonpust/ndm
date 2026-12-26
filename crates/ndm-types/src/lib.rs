@@ -16,6 +16,7 @@ mod request_key;
 mod scope;
 mod together;
 pub mod torrent;
+mod youtube;
 
 pub use agent::AgentLimits;
 pub use cookies::Cookies;
@@ -30,3 +31,4 @@ pub use publisher::{CheckSource, PublisherCheck};
 pub use request_key::{RequestKey, source_key};
 pub use scope::ClientScope;
 pub use together::{DevicePart, DeviceShare, Together, TogetherInfo};
+pub use youtube::youtube_page;

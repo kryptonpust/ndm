@@ -75,7 +75,7 @@ Versions are deliberately omitted — pin current releases at project start and 
 | S3 / GCS / Azure | **object_store** (Apache Arrow project) | Apache | Credential discovery hook-up |
 | GitHub releases | `ndm-sources`: one JSON endpoint; octocrab not needed | — | Asset digest check |
 | BitTorrent | **librqbit** (pure Rust, Apache-2.0). Fallback: libtorrent-rasterbar (BSD-3, C++) behind the same trait if gaps appear | Apache / BSD | `TorrentDriver` adapter, seeding policy |
-| Media extraction | **yt-dlp** (Unlicense) and **ffmpeg** (LGPL/GPL) run only as user-installed external programs, desktop-only plugin | — | Process runner, progress parsing; never bundled in Play build |
+| Media extraction | **yt-dlp** (Unlicense), only as an external program and on the desktop, fetched from its project and kept up to date. No `ffmpeg`: `ndm-hls` joins picture and sound | — | Process runner, progress parsing; never bundled in Play build |
 | Database | **SQLite** via **rusqlite** (bundled), WAL mode, **rusqlite_migration** | Public domain / MIT | Schema (§4.6) |
 | Serialization/config | **serde**, **serde_json**, **toml** | MIT/Apache | — |
 | Local API | **axum** + **tower-http**, **utoipa** for OpenAPI | MIT | Endpoints, SSE |
@@ -358,7 +358,7 @@ Resources: receipts as MCP resources. Transports: **stdio** (default, for local 
 
 ### 6.4 Plugins
 
-- **Phase 1:** desktop "media" plugin = process runner around the user's own `yt-dlp`/`ffmpeg`. Not shipped in Play builds.
+- **Phase 1:** desktop "media" plugin = process runner around `yt-dlp` (kept up to date by NDM, see `updater.md`); picture and sound are joined by `ndm-hls`. Not shipped in Play builds.
 - **Phase 3:** source plugins as **WebAssembly components** run with **wasmtime** (Apache-2.0), with only capabilities the user grants (HTTP to declared hosts, no filesystem). Sandboxing makes a third-party marketplace safe — unlike Gopeed's JS engine or hard-coded site hacks.
 
 ## 7. Server side: static files and relays (no NDM servers in the data path, except encrypted relay fallback)

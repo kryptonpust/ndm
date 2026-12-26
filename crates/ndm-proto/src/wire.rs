@@ -152,6 +152,9 @@ pub struct Settings {
     pub torrent: TorrentSettings,
     /// The file checks of finished downloads.
     pub checks: ChecksSettings,
+    /// Fetch `yt-dlp`, which YouTube videos need, from its project and keep it up to date
+    /// (about once a day while it is used). Off: only what is on the computer already.
+    pub update_yt_dlp: bool,
 }
 
 /// What NDM may ask a download's own site after a download finishes (`docs/file-checks.md`).
@@ -292,6 +295,7 @@ impl Default for Settings {
             default_policy: Policy::default(),
             torrent: TorrentSettings::default(),
             checks: ChecksSettings::default(),
+            update_yt_dlp: true,
         }
     }
 }

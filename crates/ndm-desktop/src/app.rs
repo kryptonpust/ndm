@@ -792,7 +792,7 @@ impl NdmApp {
             .and_then(|c| c.text())
             .and_then(|t| ndm_view::clipboard_link(&t));
         let link_text = prefill.or(clip).unwrap_or_default();
-        let mut form = AddForm::new(self.default_folder());
+        let mut form = AddForm::new(self.default_folder()).with_youtube();
         form.set_link(link_text.clone());
         let link = cx.new(|cx| {
             InputState::new(window, cx)

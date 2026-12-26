@@ -28,7 +28,9 @@ pub fn init(track: u32, handler: &[u8; 4], movie_timescale: u32, entry: &[u8; 4]
     stsd.extend(boxed(entry, &[0; 8]));
     let stbl = boxed(b"stbl", &boxed(b"stsd", &stsd));
     let minf = boxed(b"minf", &stbl);
-    let mdia = boxed(b"mdia", &[boxed(b"hdlr", &hdlr), minf].concat());
+    // version/flags, creation, modification, timescale, duration, language
+    let mdhd = boxed(b"mdhd", &words(&[0, 0, 0, 1000, 0, 0]));
+    let mdia = boxed(b"mdia", &[mdhd, boxed(b"hdlr", &hdlr), minf].concat());
     let trak = boxed(b"trak", &[boxed(b"tkhd", &tkhd), mdia].concat());
     let trex = boxed(b"trex", &words(&[0, track, 1, 0, 0, 0]));
     let moov = [boxed(b"mvhd", &mvhd), trak, boxed(b"mvex", &trex)].concat();

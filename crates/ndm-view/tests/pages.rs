@@ -208,29 +208,18 @@ fn settings() -> SettingsInput {
         check_site_manifest: true,
         check_checksum_files: false,
         compute_hashes: false,
+        update_yt_dlp: Some(true),
         updates: Some(UpdatesInput {
             auto: true,
             channel: "stable".into(),
             state: UpdateState::UpToDate,
         }),
         browsers: vec![
+            browser("chrome", "Chrome", BrowserState::Connected),
+            browser("firefox", "Firefox", BrowserState::Helper),
             BrowserInput {
-                key: "chrome".into(),
-                name: "Chrome".into(),
-                detected: true,
-                installed: true,
-            },
-            BrowserInput {
-                key: "firefox".into(),
-                name: "Firefox".into(),
-                detected: true,
-                installed: false,
-            },
-            BrowserInput {
-                key: "edge".into(),
-                name: "Edge".into(),
                 detected: false,
-                installed: false,
+                ..browser("edge", "Edge", BrowserState::None)
             },
         ],
         version: "0.0.1".into(),
@@ -272,6 +261,11 @@ fn settings_view_model() {
                 "Compute checksums for every download",
                 false,
                 "Works out the SHA-256 and BLAKE3 of each file, and lets NDM reuse files you already have. Large downloads take longer to finish."
+            ),
+            (
+                "Get yt-dlp for YouTube and keep it up to date",
+                true,
+                "YouTube videos need it. NDM gets it from the yt-dlp project on GitHub when you first add one, then looks for a new version about once a day. It uses only versions the project has signed."
             ),
         ]
     );
@@ -357,4 +351,60 @@ fn settings_parsers_say_what_is_wrong() {
     assert!(parse_ratio_percent("0", &s).is_err());
     assert_eq!(parse_minutes("90", &s), Ok(90));
     assert!(parse_minutes("0", &s).is_err());
+}
+
+fn browser(key: &str, name: &str, state: BrowserState) -> BrowserInput {
+    BrowserInput {
+        key: key.into(),
+        name: name.into(),
+        detected: true,
+        state,
+        can_add: key != "firefox",
+        one_click: false,
+        update: false,
+        folder: "/home/me/NDM browser extension".into(),
+        page: "chrome://extensions".into(),
+        system: System::Linux,
+    }
+}
+
+#[test]
+fn a_browser_row_says_what_to_do_next() {
+    let s = Strings::en_us();
+    let row = |b: BrowserInput| {
+        let vm = SettingsInput {
+            browsers: vec![b],
+            ..settings()
+        }
+        .view(&s);
+        vm.browsers.into_iter().next().expect("a row")
+    };
+    let new = row(BrowserInput {
+        one_click: true,
+        ..browser("chrome", "Chrome", BrowserState::None)
+    });
+    assert_eq!(new.button.as_deref(), Some("Add to Chrome"));
+    assert!(new.status.contains("password") && !new.added && new.steps.is_none());
+    let firefox = row(browser("firefox", "Firefox", BrowserState::None));
+    assert!(firefox.button.is_none() && firefox.status.contains("Mozilla"));
+    let restart = row(BrowserInput {
+        one_click: true,
+        update: true,
+        ..browser("chrome", "Chrome", BrowserState::Restart)
+    });
+    assert!(restart.status.contains("close Chrome completely"));
+    assert_eq!(
+        (restart.button.as_deref(), restart.added),
+        (Some("Remove"), true)
+    );
+    assert_eq!(restart.update.as_deref(), Some("Update"));
+    let steps = row(browser("brave", "Brave", BrowserState::Steps));
+    let steps = steps.steps.expect("steps");
+    assert_eq!(steps.lines.len(), 3);
+    assert!(steps.lines[0].contains("Brave"));
+    let mac = row(BrowserInput {
+        system: System::Mac,
+        ..browser("chrome", "Chrome", BrowserState::Steps)
+    });
+    assert!(mac.steps.expect("steps").lines[2].contains("Command"));
 }

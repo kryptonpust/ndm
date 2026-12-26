@@ -27,10 +27,12 @@ pub mod segments;
 mod sources;
 pub mod together;
 mod transfer;
+#[cfg(not(target_os = "android"))]
+mod ytdlp;
 
 pub use cas::{CacheConfig, CacheMode, Cas, GcReport};
-pub use config::{EngineConfig, FileChecksConfig};
-pub use engine::{Engine, EngineStats, GrowingFile, JobOutcome, QueueObserver};
+pub use config::{EngineConfig, FileChecksConfig, YouTubeConfig};
+pub use engine::{Engine, EngineStats, GrowingFile, JobOutcome, QueueObserver, youtube_work_dir};
 pub use error::{EngineError, RestartReason};
 pub use transfer::{LiveFile, PartProgress, Progress};
 

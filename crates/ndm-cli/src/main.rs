@@ -486,6 +486,10 @@ fn cache_config(cli: &Cli, paths: &Paths) -> Result<Option<CacheConfig>> {
 fn engine_config(cli: &Cli, paths: &Paths) -> Result<EngineConfig> {
     let mut cfg = EngineConfig {
         cache: cache_config(cli, paths)?,
+        youtube: Some(ndm_engine::YouTubeConfig {
+            program: std::env::var_os("NDM_YT_DLP").map(Into::into),
+            keep_in: paths.db.parent().map(|d| d.join("yt-dlp")),
+        }),
         ..EngineConfig::default()
     };
     if let Some(ms) = cli.checkpoint_interval_ms {
@@ -588,18 +592,25 @@ impl GetArgs {
 
 /// The job request described by `ndm get`'s arguments.
 fn build_request(args: &GetArgs) -> Result<JobRequest> {
-    let in_pieces = ndm_view::video::is_playlist(&args.url);
+    let youtube = ndm_types::youtube_page(&args.url);
+    let in_pieces = youtube.is_some() || ndm_view::video::is_playlist(&args.url);
+    if youtube.is_some() && !(args.cookies.is_empty() && args.cookie_file.is_none()) {
+        bail!("cookies do not go along to YouTube");
+    }
     if (args.dry_run && !in_pieces) || !args.include.is_empty() || !args.exclude.is_empty() {
         bail!("--include, --exclude and --dry-run are for hf:// and gh:// addresses");
     }
     if args.height.is_some() && !in_pieces {
-        bail!("--height is for videos in pieces (.m3u8 and .mpd addresses)");
+        bail!("--height is for videos in pieces (.m3u8 and .mpd addresses) and YouTube");
     }
     let mut req = match torrent::source(&args.url, args.select.as_deref(), &args.peers)? {
         Some(src) => JobRequest::to_dir(src, absolute(&args.output)?),
         None if in_pieces => {
             let height = args.height.unwrap_or(ndm_view::video::USUAL_HEIGHT);
-            let source = Source::hls(&args.url, Some(height))?;
+            let source = Source::hls(
+                youtube.as_ref().map_or(&args.url, |u| u.as_str()),
+                Some(height),
+            )?;
             JobRequest::to_dir(source, absolute(&args.output)?)
         }
         None => JobRequest::http_to_dir(&args.url, absolute(&args.output)?)?,
@@ -744,6 +755,7 @@ async fn run(cli: Cli) -> Result<ExitCode> {
     let cfg = engine_config(&cli, &paths)?;
     // Taking the lock fails with a clear message if another `ndm` is running jobs.
     let engine = Engine::new(cfg, store.clone())?;
+    engine.set_yt_dlp_updates(ndm_api::load_settings(&store).update_yt_dlp);
     torrent::install(&engine, &cli.torrent_net, &paths);
     match cli.command {
         Command::Get(args) => {

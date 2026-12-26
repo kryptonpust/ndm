@@ -8,7 +8,8 @@ use crate::strings::Strings;
 /// Taken when there is a choice: more is seldom needed, and much larger.
 pub const USUAL_HEIGHT: u32 = 1080;
 
-/// Not offered, whatever its form: the site's terms forbid it.
+/// Not offered, whatever its form: the site's terms forbid it. The desktop programs take
+/// single YouTube videos all the same (`ndm_types::youtube_page`), for the person only.
 const CLOSED: [&str; 4] = [
     "youtube.com",
     "youtu.be",

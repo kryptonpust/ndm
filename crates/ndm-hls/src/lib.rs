@@ -10,14 +10,16 @@
 
 pub mod dash;
 
+mod files;
 mod mp4;
 mod playlist;
 #[cfg(feature = "synth")]
 pub mod synth;
 
+pub use files::{JoinError, join_files};
 pub use mp4::{
-    FileLayout, Joiner, Rewrite, Side, check_init, file_layout, join_init, rewrite_fragment,
-    sidx_pieces,
+    FileLayout, Joiner, Rewrite, Side, check_init, file_layout, join_init, join_init_lasting,
+    rewrite_fragment, sidx_pieces,
 };
 pub use playlist::{
     Audio, ByteRange, Choice, Init, MAX_PIECES, MAX_TEXT, MAX_VARIANTS, Master, Media, Piece,

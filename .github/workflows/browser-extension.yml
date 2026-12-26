@@ -1,0 +1,45 @@
+# Follows the steps that Settings shows for the browser extension in the real Chrome of a Windows
+# and of Macs with both chips, and gets yt-dlp there. Quicker than building the apps. Publishes nothing.
+name: browser-extension
+on:
+  workflow_dispatch:
+  push:
+    paths: ["apps/browser-ext/**", "crates/ndm-cli/src/native_host/**", "scripts/release/try-extension*", ".github/workflows/browser-extension.yml"]
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+jobs:
+  try:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - name: Install NASM (Windows)
+        if: runner.os == 'Windows'
+        run: choco install nasm -y
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - run: cargo build --locked -p ndm-cli
+      - name: Use it (Mac)
+        if: runner.os == 'macOS'
+        run: scripts/release/try-extension-mac.sh "$PWD/target/debug/ndm" "$RUNNER_TEMP/shots"
+      - name: Use it (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          scripts/release/try-extension-windows.ps1 -Ndm "$PWD\target\debug\ndm.exe" -Out "$env:RUNNER_TEMP\shots"
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: extension-${{ matrix.os }}
+          path: ${{ runner.temp }}/shots
+          retention-days: 7
