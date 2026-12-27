@@ -669,7 +669,9 @@ fn a_download_on_another_device_is_seen_steered_and_copied() {
     });
     assert_eq!(only_file(&wb.host.dir), data());
     assert_eq!(std::fs::read_dir(&wb.cfg.download_dir).unwrap().count(), 1);
-    assert!(row().unwrap().copied);
+    wait("the mark that it is copied", || {
+        row().is_some_and(|r| r.copied)
+    });
     b.show_details(Some(seen_b.first().unwrap().id));
     wait("the details", || {
         lock(&seen_b.details)

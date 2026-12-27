@@ -9,16 +9,14 @@ check() { # NAME COMMAND...
   local name=$1; shift
   if "$@"; then echo "ok      $name"; else echo "FAILED  $name"; failed=1; fi
 }
-shot() { sleep "${2:-1}"; screencapture -x "$shots/$1.png"; }
-field() { "$ndm" native-host status | python3 -c 'import json,sys
-for l in sys.stdin:
-    d = json.loads(l)
-    if d["browser"] == "chrome": print(d[sys.argv[1]])' "$1"; }
+shot() { sleep "${2:-1}"; limited 30 screencapture -x "$shots/$1.png"; }
+field() { "$ndm" native-host status | sed -n '/"browser":"chrome"/s/.*"'"$1"'":"\{0,1\}\([^",}]*\).*/\1/p'; }   # a Mac has no python3 of its own
 becomes() { for _ in $(seq "${2:-30}"); do [ "$(field state)" = "$1" ] && return 0; sleep 1; done; echo "  state: $(field state)"; return 1; }
 limited() { perl -e 'alarm shift; exec @ARGV' "$@"; }   # SECONDS COMMAND: macOS has no timeout
 # Only System Events: a program that speaks to Chrome itself needs somebody to allow it.
 events() { limited 20 osascript -e "tell application \"System Events\" to $1"; }
-chrome() { open -a "Google Chrome" --args --force-renderer-accessibility --no-first-run --no-default-browser-check about:blank; sleep 8; open -a "Google Chrome"; events 'tell process "Google Chrome" to set position of window 1 to {0, 30}'; events 'tell process "Google Chrome" to set size of window 1 to {1000, 650}'; sleep 1; }
+# `open` waits until Chrome has started, for ever if Chrome asks for the keychain first: hence the limit and the mock.
+chrome() { limited 30 open -a "Google Chrome" --args --use-mock-keychain --force-renderer-accessibility --no-first-run --no-default-browser-check about:blank; shot 0-chrome 8; limited 30 open -a "Google Chrome"; events 'tell process "Google Chrome" to set position of window 1 to {0, 30}'; events 'tell process "Google Chrome" to set size of window 1 to {1000, 650}'; sleep 1; }
 press() { # NAME X Y : the thing with this name in Chrome's window, or else that place
   limited 60 osascript - "$1" "$2" "$3" <<'A'
 on run {wanted, x, y}
@@ -41,7 +39,7 @@ A
 }
 
 "$ndm" native-host add-extension --browser chrome | tee "$shots/add.txt"
-check "it is not one click here" test "$(field one_click)" = False
+check "it is not one click here" test "$(field one_click)" = false
 check "the steps are left" test "$(field state)" = steps
 folder=$(field folder); echo "  $folder"
 check "the folder is there" test -f "$folder/manifest.json"

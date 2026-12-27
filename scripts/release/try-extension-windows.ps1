@@ -83,11 +83,11 @@ Close-Chrome | Out-Null
 Check 'it is taken away' { -not (Test-Path $folder) -and -not (Test-Path $key) -and (Row).state -eq 'none' }
 
 # YouTube often refuses the addresses of data centres; yt-dlp has to come and run anyway.
-# The service is started first: one that `ndm get` starts keeps the output open that "*>" waits for.
-Start-Process $Ndm 'daemon' -WindowStyle Hidden
-Check 'the background service answers' { Wait-For { & $Ndm list *> $null; $LASTEXITCODE -eq 0 } 20 }
-& $Ndm get -o "$Out\..\video" 'https://www.youtube.com/watch?v=jNQXAC9IVRw' *> "$Out\youtube.txt"
-Write-Host "  get: $LASTEXITCODE"; Get-Content "$Out\youtube.txt" -Tail 5
+# Its output goes to files: the service that `ndm get` starts keeps the output open, so a pipe would never end.
+$get = Start-Process $Ndm "get -o `"$Out\..\video`" https://www.youtube.com/watch?v=jNQXAC9IVRw" -PassThru -WindowStyle Hidden -RedirectStandardOutput "$Out\youtube.txt" -RedirectStandardError "$Out\youtube-errors.txt"
+$null = $get.Handle   # without this PowerShell forgets the exit code
+Check 'ndm get comes to an end' { $get.WaitForExit(180000) }
+Write-Host "  get: $($get.ExitCode)"; Get-Content "$Out\youtube.txt", "$Out\youtube-errors.txt" -Tail 5
 $yt = (Get-ChildItem $env:LOCALAPPDATA, $env:APPDATA -Recurse -Filter 'yt-dlp*.exe' -ErrorAction SilentlyContinue | Select-Object -First 1).FullName; Write-Host "  $yt"
 Check 'NDM got yt-dlp and it runs' { (& $yt --version) -match '^\d{4}\.' }
 Get-ChildItem "$Out\..\video" -ErrorAction SilentlyContinue
