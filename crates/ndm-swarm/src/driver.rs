@@ -409,6 +409,19 @@ impl PieceBuf {
         Some(self.spans.len() - 1)
     }
 
+    /// Write what arrived for a span, as far as it is still wanted; how much that was.
+    fn put(&mut self, span: usize, b: &[u8]) -> usize {
+        let Range { start, end } = self.spans[span];
+        let n = b.len().min(end.saturating_sub(start));
+        // The piece may have been given up while this was on its way.
+        let Some(place) = self.data.get_mut(start..start + n) else {
+            return 0;
+        };
+        place.copy_from_slice(&b[..n]);
+        self.spans[span].start += n;
+        n
+    }
+
     /// Bytes still to come.
     fn left(&self) -> usize {
         self.spans
@@ -1730,12 +1743,7 @@ impl Fetch {
 
     /// Keep what arrived, as far as it is still wanted; how much that was.
     fn keep(&self, b: &[u8]) -> usize {
-        let mut buf = lock(&self.buf);
-        let span = buf.spans[self.span].clone();
-        let n = b.len().min(span.end.saturating_sub(span.start));
-        buf.data[span.start..span.start + n].copy_from_slice(&b[..n]);
-        buf.spans[self.span].start += n;
-        n
+        lock(&self.buf).put(self.span, b)
     }
 }
 
@@ -1812,4 +1820,21 @@ async fn receive(f: &Fetch) -> Result<(), SeedError> {
         f.report(Web::Progress(unreported as u64)).await;
     }
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_comes_after_a_piece_was_given_up_is_dropped() {
+        let mut buf = PieceBuf::new(10, &[]);
+        assert_eq!(buf.put(0, &[1; 4]), 4);
+        assert_eq!(
+            std::mem::take(&mut buf.data),
+            [1, 1, 1, 1, 0, 0, 0, 0, 0, 0]
+        );
+        assert_eq!(buf.put(0, &[2; 4]), 0);
+        assert_eq!(buf.left(), 6);
+    }
 }

@@ -273,12 +273,13 @@ async fn write_chunk(file: &Arc<File>, data: Bytes, offset: u64) -> Result<(), F
 /// Run a ranged attempt over `map` with up to `connections` workers.
 pub(crate) async fn run_ranged(
     ctx: Arc<JobCtx>,
-    map: SegmentMap,
+    mut map: SegmentMap,
     total: u64,
     connections: usize,
     tx: watch::Sender<Progress>,
     hash_resume: Option<HashCheckpoint>,
 ) -> AttemptResult {
+    map.share_out(connections, ctx.cfg.min_split_size);
     let map = Arc::new(Mutex::new(map));
     let started = Instant::now();
     let _live = ctx.live.enter(LiveFile {
@@ -828,6 +829,7 @@ async fn fetch_range(
             return Ok(Fetched::Finished);
         }
         ctx.throttle(take).await;
+        run.map().writing(id, run.now());
         // Write first, then advance: `pos` only ever counts bytes that are in the file.
         write_chunk(&ctx.file, chunk.slice(..take), pos).await?;
         ctx.net_bytes.fetch_add(take as u64, Ordering::Relaxed);

@@ -79,12 +79,22 @@ struct Meter {
     window: Option<(Duration, u64)>,
     /// Waiting for the server (not for a speed cap, a slot or the disk) since then.
     waiting: Option<Duration>,
+    /// Bytes that arrived are being written to the disk since then.
+    writing: Option<Duration>,
     last_rx: Option<Duration>,
 }
 
 impl Meter {
+    /// The disk has kept this connection for so long that it is no measure of the server.
+    fn held_up(&self, now: Duration) -> Option<Duration> {
+        let took = now.saturating_sub(self.writing?);
+        (took >= METER_WINDOW).then_some(took)
+    }
+
     fn received(&mut self, n: u64, now: Duration) {
         let (start, bytes) = self.window.unwrap_or((now, 0));
+        let start = (start + self.held_up(now).unwrap_or_default()).min(now);
+        self.writing = None;
         let (bytes, took) = (bytes + n, now.saturating_sub(start));
         if took >= METER_WINDOW {
             let fresh = bytes as f64 / took.as_secs_f64();
@@ -108,6 +118,7 @@ impl Meter {
 
     /// Bytes per second now; `None` while there is nothing to judge by.
     fn speed(&self, now: Duration) -> Option<f64> {
+        let now = self.writing.unwrap_or(now);
         let open = self.window.and_then(|(start, bytes)| {
             let took = now.saturating_sub(start);
             (took >= METER_DECAY).then_some(bytes as f64 / took.as_secs_f64())
@@ -223,6 +234,36 @@ impl SegmentMap {
             map.urgent.push(total - tail);
         }
         map
+    }
+
+    /// Cut what nobody works on so that no part is more than a fair share for one of
+    /// `connections`. They all start at once: a part that is only cut later was asked of the
+    /// server as a whole, and what it sends before the connection hangs up arrives twice.
+    pub fn share_out(&mut self, connections: usize, min_split: u64) {
+        if self.ordered {
+            return;
+        }
+        let left = |s: &Seg| match s.state {
+            SegState::Idle => s.end - s.pos,
+            SegState::Active => 0,
+        };
+        let connections = u64::try_from(connections).unwrap_or(1).max(1);
+        let all: u64 = self.segs.iter().map(left).sum();
+        let share = all.div_ceil(connections).max(1);
+        for mut seg in std::mem::take(&mut self.segs) {
+            let len = left(&seg);
+            let parts = len.div_ceil(share).min(len / min_split.max(1)).max(1);
+            let (pos, end) = (seg.pos, seg.end);
+            let cut = |i: u64| pos + len / parts * i + (len % parts).min(i);
+            if parts > 1 {
+                seg.end = cut(1);
+            }
+            self.segs.push(seg);
+            for i in 1..parts {
+                let (from, to) = (cut(i), if i + 1 == parts { end } else { cut(i + 1) });
+                self.push(from, to, from);
+            }
+        }
     }
 
     /// From now on hand out pieces from the front.
@@ -427,7 +468,12 @@ impl SegmentMap {
         let slowest = (0..self.segs.len())
             .filter(|&i| {
                 let s = &self.segs[i];
-                s.is_busy() && s.end - s.pos >= min_split.saturating_mul(2) && worth_it(s)
+                // While the disk is what is slow, the rest is on its way already, and a new
+                // connection would only fetch it again.
+                s.is_busy()
+                    && s.end - s.pos >= min_split.saturating_mul(2)
+                    && s.meter.held_up(now).is_none()
+                    && worth_it(s)
             })
             .max_by(|&a, &b| eta(&self.segs[a]).total_cmp(&eta(&self.segs[b])));
         if let Some(i) = slowest {
@@ -596,6 +642,13 @@ impl SegmentMap {
         let i = self.index(id)?;
         self.segs[i].meter.waiting = None;
         Some((self.segs[i].pos, self.segs[i].end))
+    }
+
+    /// What arrived goes to the disk now: a slow disk is not the server's fault.
+    pub fn writing(&mut self, id: SegId, now: Duration) {
+        if let Some(i) = self.index(id) {
+            self.segs[i].meter.writing = Some(now);
+        }
     }
 
     /// [`SegmentMap::advance`] that also measures the speed and goes back to waiting.
@@ -919,6 +972,67 @@ mod tests {
         m.waiting(a, ms(0));
         m.arrived(a); // bytes are here, now waiting for the limiter
         assert!(m.claim_at(ms(20_000), &TUNING).is_none());
+    }
+
+    #[test]
+    fn what_is_left_is_shared_out_before_anyone_starts() {
+        // Resumed: one part is done, one half, one not begun.
+        let rec = |start, end, done| SegmentRecord { start, end, done };
+        let recs = [rec(0, 500, 500), rec(500, 1500, 600), rec(1500, 9500, 0)];
+        let mut m = SegmentMap::from_records(9500, &recs).expect("valid");
+        m.share_out(4, 100);
+        m.check().expect("valid");
+        assert_eq!(m.downloaded(), 1100);
+        let claims: Vec<_> = (0..4)
+            .map(|_| m.claim_at(ms(0), &TUNING).expect("a part"))
+            .collect();
+        for c in claims {
+            assert_eq!(m.bounds(c.id), Some((c.pos, c.end)), "cut after the claim");
+        }
+        // Many gaps are no reason to leave the large rest in one piece.
+        let recs = [
+            rec(0, 100, 0),
+            rec(100, 1000, 900),
+            rec(1000, 1100, 0),
+            rec(1100, 9000, 0),
+        ];
+        let mut m = SegmentMap::from_records(9000, &recs).expect("valid");
+        m.share_out(3, 100);
+        m.check().expect("valid");
+        assert!(m.records().iter().all(|r| r.end - r.start - r.done <= 2700));
+        assert_eq!(m.records().len(), 6);
+        // Not into crumbs, and not what is wanted in order.
+        let mut small = SegmentMap::new(350, 1, 1);
+        small.share_out(8, 100);
+        assert_eq!(small.records().len(), 3);
+        let mut ordered = SegmentMap::in_order(9500, 0);
+        ordered.share_out(4, 100);
+        assert_eq!(ordered.records().len(), 1);
+    }
+
+    #[test]
+    fn a_slow_disk_is_not_a_slow_connection() {
+        // One has 400 left, too little to split; the other 3000.
+        for (size, left) in [(10_800, 400), (16_000, 3000)] {
+            let mut m = SegmentMap::new(size, 2, 1);
+            let a = m.claim(1).expect("a").id;
+            let b = m.claim(1).expect("b").id;
+            feed(&mut m, a, 1000, 0, 5000);
+            m.advance(a, size);
+            m.release(a);
+            feed(&mut m, b, 1000, 0, 5000);
+            assert_eq!(m.bounds(b).map(|(pos, end)| end - pos), Some(left));
+            m.arrived(b);
+            m.writing(b, ms(5000));
+            for t in (5300..=8000).step_by(100) {
+                assert_eq!(m.claim_at(ms(t), &TUNING), None, "at {t}");
+            }
+            // The pause does not count afterwards either.
+            m.advance_at(b, 100, ms(8000));
+            let speed = m.speed_of(b, ms(8000)).expect("speed");
+            assert!((900.0..1500.0).contains(&speed), "{speed}");
+            m.check().expect("valid");
+        }
     }
 
     #[test]
