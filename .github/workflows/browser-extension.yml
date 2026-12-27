@@ -30,9 +30,11 @@ jobs:
       - run: cargo build --locked -p ndm-cli
       - name: Use it (Mac)
         if: runner.os == 'macOS'
+        timeout-minutes: 8
         run: scripts/release/try-extension-mac.sh "$PWD/target/debug/ndm" "$RUNNER_TEMP/shots"
       - name: Use it (Windows)
         if: runner.os == 'Windows'
+        timeout-minutes: 8
         shell: powershell
         run: |
           scripts/release/try-extension-windows.ps1 -Ndm "$PWD\target\debug\ndm.exe" -Out "$env:RUNNER_TEMP\shots"

@@ -97,8 +97,9 @@ async fn killed_download_resumes_from_checkpoint() {
     assert!(done_at_kill > 0);
     assert!(
         r.bytes_downloaded + done_at_kill <= SIZE as u64 + 4 * 64 * 1024,
-        "second run fetched {} bytes although {done_at_kill} were checkpointed",
-        r.bytes_downloaded
+        "second run fetched {} bytes although {done_at_kill} were checkpointed: {:#?}",
+        r.bytes_downloaded,
+        h.store.events_for(id)
     );
     assert!(
         r.bytes_downloaded < SIZE as u64,

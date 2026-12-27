@@ -15,10 +15,12 @@ for l in sys.stdin:
     d = json.loads(l)
     if d["browser"] == "chrome": print(d[sys.argv[1]])' "$1"; }
 becomes() { for _ in $(seq "${2:-30}"); do [ "$(field state)" = "$1" ] && return 0; sleep 1; done; echo "  state: $(field state)"; return 1; }
-events() { osascript -e "tell application \"System Events\" to $1"; }
-chrome() { open -a "Google Chrome" --args --force-renderer-accessibility --no-first-run --no-default-browser-check about:blank; sleep 8; osascript -e 'tell application "Google Chrome" to activate' -e 'tell application "Google Chrome" to set bounds of front window to {0, 30, 1200, 800}'; sleep 1; }
+limited() { perl -e 'alarm shift; exec @ARGV' "$@"; }   # SECONDS COMMAND: macOS has no timeout
+# Only System Events: a program that speaks to Chrome itself needs somebody to allow it.
+events() { limited 20 osascript -e "tell application \"System Events\" to $1"; }
+chrome() { open -a "Google Chrome" --args --force-renderer-accessibility --no-first-run --no-default-browser-check about:blank; sleep 8; open -a "Google Chrome"; events 'tell process "Google Chrome" to set position of window 1 to {0, 30}'; events 'tell process "Google Chrome" to set size of window 1 to {1000, 650}'; sleep 1; }
 press() { # NAME X Y : the thing with this name in Chrome's window, or else that place
-  osascript - "$1" "$2" "$3" <<'A'
+  limited 60 osascript - "$1" "$2" "$3" <<'A'
 on run {wanted, x, y}
   tell application "System Events" to tell process "Google Chrome"
     repeat with e in (entire contents of window 1)
@@ -48,7 +50,7 @@ check "the helper is registered" test -f "$heard"
 chrome
 printf 'chrome://extensions' | pbcopy
 events 'keystroke "l" using command down'; events 'keystroke "v" using command down'; events 'key code 36'; shot 1-page 4
-press "Developer mode" 1175 143; shot 2-developer 2
+press "Developer mode" 975 143; shot 2-developer 2
 press "Load unpacked" 85 199; shot 3-window 4
 printf %s "$folder" | pbcopy
 events 'keystroke "g" using {shift down, command down}'; shot 4-go-to 2
@@ -57,7 +59,7 @@ events 'key code 36'   # Select is the window's own button.
 check "it says Connected" becomes connected
 shot 6-loaded 2
 
-quit() { osascript -e 'quit app "Google Chrome"'; for _ in $(seq 20); do pgrep -x "Google Chrome" >/dev/null || return 0; sleep 1; done; return 1; }
+quit() { events 'tell process "Google Chrome" to click menu item "Quit Google Chrome" of menu 1 of menu bar item "Google Chrome" of menu bar 1'; for _ in $(seq 20); do pgrep -x "Google Chrome" >/dev/null || return 0; sleep 1; done; return 1; }
 check "Chrome closes" quit
 echo old > "$folder/ui.css"; chrome; shot 7-again 3
 check "it is still there, and its files are renewed" test "$(wc -c < "$folder/ui.css")" -gt 100

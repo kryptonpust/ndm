@@ -38,5 +38,6 @@ With `UPDATE_KEYS` empty, a build has updates switched off and never contacts th
 On a Windows host: `cargo build --profile dist -p ndm-desktop -p ndm-cli`, then
 `cargo-packager --formats nsis,wix --config Packager.toml` with the Authenticode certificate configured
 (`[windows]` in `Packager.toml`, or `signCommand`). On a Mac: same with `--formats dmg`, with the Apple
-Developer ID certificate and notarisation credentials in the environment (see `Packager.toml`). Copy the
+Developer ID certificate and notarisation credentials in the environment (see `Packager.toml`). On an Intel
+Mac run `codesign --force -s - target/dist/ndm target/dist/ndm-desktop` before the packager. Copy the
 installers to `dist/` on the Linux host and run `feed.sh`: it picks up `*-setup.exe` and `*.dmg`.

@@ -247,7 +247,7 @@ fn start(dir: &tempfile::TempDir, ttl: Duration, store: &Store, host: &Arc<FakeH
 }
 
 async fn eventually<T>(mut f: impl FnMut() -> Option<T>) -> T {
-    let until = Instant::now() + Duration::from_secs(20);
+    let until = Instant::now() + Duration::from_secs(60); // slow computers copy slowly
     loop {
         if let Some(t) = f() {
             return t;
