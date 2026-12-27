@@ -28,6 +28,13 @@ jobs:
         run: choco install nasm -y
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - run: cargo build --locked -p ndm-cli
+      # Chrome came with a mark "from the internet", so macOS asks whether to open it, and nobody is there to answer.
+      - name: Chrome is Google's and may open (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          c="/Applications/Google Chrome.app"
+          codesign --verify -R '=anchor apple generic and certificate leaf[subject.OU] = "EQHXZ8M8AV"' "$c"
+          sudo xattr -dr com.apple.quarantine "$c"
       - name: Use it (Mac)
         if: runner.os == 'macOS'
         timeout-minutes: 8

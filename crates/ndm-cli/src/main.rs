@@ -420,6 +420,9 @@ enum CacheCmd {
 
 #[tokio::main]
 async fn main() -> ExitCode {
+    if let Some(code) = ndm_client::start_apart() {
+        return code;
+    }
     let cli = Cli::parse();
     // The daemon logs to a file (see `ndm_daemon::logging`).
     if !matches!(

@@ -15,8 +15,9 @@ becomes() { for _ in $(seq "${2:-30}"); do [ "$(field state)" = "$1" ] && return
 limited() { perl -e 'alarm shift; exec @ARGV' "$@"; }   # SECONDS COMMAND: macOS has no timeout
 # Only System Events: a program that speaks to Chrome itself needs somebody to allow it.
 events() { limited 20 osascript -e "tell application \"System Events\" to $1"; }
-# `open` waits until Chrome has started, for ever if Chrome asks for the keychain first: hence the limit and the mock.
-chrome() { limited 30 open -a "Google Chrome" --args --use-mock-keychain --force-renderer-accessibility --no-first-run --no-default-browser-check about:blank; shot 0-chrome 8; limited 30 open -a "Google Chrome"; events 'tell process "Google Chrome" to set position of window 1 to {0, 30}'; events 'tell process "Google Chrome" to set size of window 1 to {1000, 650}'; sleep 1; }
+window() { [ "$(events 'count windows of process "Google Chrome"' 2>/dev/null || echo 0)" -gt 0 ]; }
+# `open` waits until Chrome has started: for ever, if macOS first asks whether to open it at all.
+chrome() { limited 60 open -a "Google Chrome" --args --force-renderer-accessibility --no-first-run --no-default-browser-check about:blank; for _ in $(seq 30); do window && break; sleep 1; done; shot 0-chrome 3; window || { echo "FAILED  Chrome has no window"; exit 1; }; limited 30 open -a "Google Chrome"; events 'tell process "Google Chrome" to set position of window 1 to {0, 30}'; events 'tell process "Google Chrome" to set size of window 1 to {1000, 650}'; sleep 1; }
 press() { # NAME X Y : the thing with this name in Chrome's window, or else that place
   limited 60 osascript - "$1" "$2" "$3" <<'A'
 on run {wanted, x, y}

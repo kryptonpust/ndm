@@ -892,7 +892,7 @@ impl Engine {
             loaded.video.seconds()
         };
         let size = |bandwidth: u64| {
-            (bandwidth > 0 && seconds > 0.0).then(|| (bandwidth as f64 * seconds / 8.0) as u64)
+            (bandwidth > 0 && seconds > 0.0).then_some((bandwidth as f64 * seconds / 8.0) as u64)
         };
         let mut qualities: Vec<HlsQuality> = Vec::new();
         for v in loaded.master.iter().flat_map(|m| &m.variants) {

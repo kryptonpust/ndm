@@ -129,56 +129,6 @@ impl LiveLimit {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[tokio::test]
-    async fn a_live_limit_can_be_changed_and_lifted() {
-        let l = LiveLimit::new(Some(10_000));
-        let start = Instant::now();
-        l.take(10_000).await;
-        l.take(5_000).await; // needs ~0.5 s
-        assert!(start.elapsed() >= Duration::from_millis(400));
-        l.set(None);
-        let start = Instant::now();
-        l.take(1_000_000).await;
-        assert!(start.elapsed() < Duration::from_millis(100));
-    }
-
-    #[tokio::test]
-    async fn byte_limiter_spreads_traffic_over_time() {
-        let l = ByteLimiter::new(10_000);
-        let start = Instant::now();
-        l.take(10_000).await; // burst
-        l.take(3_000).await; // needs ~0.3 s more
-        assert!(start.elapsed() >= Duration::from_millis(250));
-    }
-
-    #[tokio::test]
-    async fn global_cap_can_change_while_in_use() {
-        let cap = LiveLimit::new(None);
-        let start = Instant::now();
-        cap.take(1_000_000).await; // unlimited
-        assert!(start.elapsed() < Duration::from_millis(100));
-        cap.set(Some(10_000));
-        cap.take(10_000).await; // burst
-        cap.take(3_000).await; // ~0.3 s
-        assert!(start.elapsed() >= Duration::from_millis(250));
-        cap.set(None);
-        cap.take(1_000_000).await;
-    }
-
-    #[tokio::test]
-    async fn penalty_blocks_new_requests() {
-        let h = HostState::new(2, 1000);
-        h.penalise(Duration::from_millis(150));
-        let start = Instant::now();
-        h.before_request().await;
-        assert!(start.elapsed() >= Duration::from_millis(140));
-    }
-}
-
 /// A counter with a high-water mark (concurrency metrics).
 #[derive(Default)]
 pub(crate) struct Gauge {
@@ -242,4 +192,54 @@ impl ConnGate {
 pub(crate) struct ConnPermit {
     _permit: OwnedSemaphorePermit,
     _guard: GaugeGuard,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_live_limit_can_be_changed_and_lifted() {
+        let l = LiveLimit::new(Some(10_000));
+        let start = Instant::now();
+        l.take(10_000).await;
+        l.take(5_000).await; // needs ~0.5 s
+        assert!(start.elapsed() >= Duration::from_millis(400));
+        l.set(None);
+        let start = Instant::now();
+        l.take(1_000_000).await;
+        assert!(start.elapsed() < Duration::from_millis(100));
+    }
+
+    #[tokio::test]
+    async fn byte_limiter_spreads_traffic_over_time() {
+        let l = ByteLimiter::new(10_000);
+        let start = Instant::now();
+        l.take(10_000).await; // burst
+        l.take(3_000).await; // needs ~0.3 s more
+        assert!(start.elapsed() >= Duration::from_millis(250));
+    }
+
+    #[tokio::test]
+    async fn global_cap_can_change_while_in_use() {
+        let cap = LiveLimit::new(None);
+        let start = Instant::now();
+        cap.take(1_000_000).await; // unlimited
+        assert!(start.elapsed() < Duration::from_millis(100));
+        cap.set(Some(10_000));
+        cap.take(10_000).await; // burst
+        cap.take(3_000).await; // ~0.3 s
+        assert!(start.elapsed() >= Duration::from_millis(250));
+        cap.set(None);
+        cap.take(1_000_000).await;
+    }
+
+    #[tokio::test]
+    async fn penalty_blocks_new_requests() {
+        let h = HostState::new(2, 1000);
+        h.penalise(Duration::from_millis(150));
+        let start = Instant::now();
+        h.before_request().await;
+        assert!(start.elapsed() >= Duration::from_millis(140));
+    }
 }

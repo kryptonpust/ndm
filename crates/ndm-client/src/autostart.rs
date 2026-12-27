@@ -79,16 +79,67 @@ pub(crate) async fn start_and_wait(
     }
 }
 
+/// Set for the go-between that `start_apart` describes.
+#[cfg(windows)]
+const APART: &str = "NDM_START_APART";
+
+/// `ndm` calls this before anything else. On Windows a program passes on every handle that it
+/// was itself given as inheritable, so a daemon started by `ndm get | more` would hold that pipe
+/// and `more` would wait for as long as the daemon runs. `spawn_detached` therefore starts
+/// `ndm` once without passing on any handle, marked with `NDM_START_APART`; that go-between has nothing
+/// to leak, and starts the daemon with a proper (null) input and output.
+///
+/// The go-between must not print: the numbers it has for its output belong to no handle, or
+/// later to any other file. It stays until the daemon has had its time to start, so that whoever
+/// waits for it learns of a daemon that ends at once.
+#[cfg(windows)]
+pub fn start_apart() -> Option<std::process::ExitCode> {
+    use std::process::ExitCode;
+    std::env::var_os(APART)?;
+    let mut cmd = Command::new(std::env::current_exe().ok()?);
+    cmd.args(std::env::args_os().skip(1)).env_remove(APART);
+    let Ok(mut daemon) = detached(&mut cmd).spawn() else {
+        return Some(ExitCode::FAILURE);
+    };
+    let until = Instant::now() + Duration::from_secs(10);
+    while Instant::now() < until {
+        if let Ok(Some(status)) = daemon.try_wait() {
+            let code = status.code().and_then(|c| u8::try_from(c).ok());
+            return Some(code.map_or(ExitCode::FAILURE, ExitCode::from));
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    Some(ExitCode::SUCCESS)
+}
+
+/// Only Windows needs a go-between.
+#[cfg(not(windows))]
+pub fn start_apart() -> Option<std::process::ExitCode> {
+    None
+}
+
 fn spawn_detached(auto: &AutoStart) -> std::io::Result<std::process::Child> {
     let mut cmd = Command::new(&auto.exe);
-    cmd.args(&auto.args)
-        .stdin(Stdio::null())
+    cmd.args(&auto.args);
+    detached(&mut cmd);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        // Needs Rust 1.101 (rust-toolchain.toml); Flatpak builds with its own Rust, for Linux only.
+        #[allow(clippy::incompatible_msrv)]
+        cmd.env(APART, "1").inherit_handles(false);
+    }
+    cmd.spawn()
+}
+
+/// No terminal, no input and output, and no Ctrl-C that is meant for its starter.
+fn detached(cmd: &mut Command) -> &mut Command {
+    cmd.stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt;
-        // Own process group: a Ctrl-C aimed at the CLI must not kill the daemon.
         cmd.process_group(0);
     }
     #[cfg(windows)]
@@ -99,5 +150,5 @@ fn spawn_detached(auto: &AutoStart) -> std::io::Result<std::process::Child> {
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         cmd.creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW);
     }
-    cmd.spawn()
+    cmd
 }

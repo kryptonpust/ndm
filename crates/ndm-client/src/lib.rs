@@ -27,7 +27,7 @@ mod http;
 mod sse;
 
 pub use agents::{DEFAULT_AGENT, set_agent_removed};
-pub use autostart::AutoStart;
+pub use autostart::{AutoStart, start_apart};
 pub use error::ClientError;
 pub use events::{EventStream, StreamItem};
 pub use ndm_proto::devices::*;

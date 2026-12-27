@@ -110,7 +110,7 @@ impl Meter {
     fn speed(&self, now: Duration) -> Option<f64> {
         let open = self.window.and_then(|(start, bytes)| {
             let took = now.saturating_sub(start);
-            (took >= METER_DECAY).then(|| bytes as f64 / took.as_secs_f64())
+            (took >= METER_DECAY).then_some(bytes as f64 / took.as_secs_f64())
         });
         match (self.speed, open) {
             (Some(s), Some(o)) => Some(s.min(o)),
