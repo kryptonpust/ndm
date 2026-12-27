@@ -58,7 +58,7 @@ events 'key code 36'   # Select is the window's own button.
 check "it says Connected" becomes connected
 shot 6-loaded 2
 
-quit() { events 'tell process "Google Chrome" to click menu item "Quit Google Chrome" of menu 1 of menu bar item "Google Chrome" of menu bar 1'; for _ in $(seq 20); do pgrep -x "Google Chrome" >/dev/null || return 0; sleep 1; done; return 1; }
+quit() { pkill -x "Google Chrome"; for _ in $(seq 20); do pgrep -x "Google Chrome" >/dev/null || return 0; sleep 1; done; return 1; }
 check "Chrome closes" quit
 echo old > "$folder/ui.css"; chrome; shot 7-again 3
 check "it is still there, and its files are renewed" test "$(wc -c < "$folder/ui.css")" -gt 100

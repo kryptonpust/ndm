@@ -31,5 +31,6 @@ fn the_daemon_does_not_hold_the_output_open() {
 
     let first = first.expect("the output ends").expect("runs");
     assert!(first.status.success(), "{first:?}");
-    assert!(stop.status.success(), "it ran: {status:?} {stop:?}");
+    assert!(status.status.success(), "it still ran: {status:?}");
+    assert!(stop.status.success(), "{stop:?}");
 }
